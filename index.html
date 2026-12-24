@@ -58,7 +58,7 @@ header nav a { text-decoration: none; padding-block: 10px; }
 /* The board gives up height so that it and its notation both fit in the window. */
 .stage { --taken: 414px; display: grid; justify-items: center; gap: 12px; width: 100%; max-width: 720px; text-align: left; scroll-margin-top: 12px; }
 .frame { width: min(100%, clamp(280px, 100svh - var(--taken), 640px)); container-type: inline-size; }
-#board { width: 100%; aspect-ratio: 1; font-size: calc(100cqw / 4.8); line-height: 4.8; white-space: nowrap; overflow: hidden; border-radius: 6px; }
+#board { background: var(--deep); width: 100%; aspect-ratio: 1; font-size: calc(100cqw / 4.8); line-height: 4.8; white-space: nowrap; overflow: hidden; border-radius: 6px; }
 #board.text { padding: 20px; background: var(--deep); font-size: 9.4cqw; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; cursor: text; }
 .editor { width: 100%; background: var(--deep); border-radius: 8px; }
 .editor:focus-within { outline: 3px solid var(--green); }
@@ -189,8 +189,8 @@ footer p { max-width: 90ch; }
 <section class="cream band" id="read">
   <div class="wrap read">
     <div>
-      <h2>Eight ranks, eight files, or it stays text.</h2>
-      <p>The font reads the string from left to right and keeps count. It draws the board only when every rank adds up to eight. These rows show the position in the editor above.</p>
+      <h2>Eight files to a rank, or it stays text.</h2>
+      <p>The font reads the string from left to right and keeps count. It draws each rank once it adds up to eight and you type the slash after it. These rows show the position in the editor above.</p>
       <ul>
         <li><b>K</b> A capital is a white piece.</li>
         <li><b>k</b> A small letter is a black piece.</li>
@@ -292,6 +292,13 @@ footer p { max-width: 90ch; }
     if (ranks.length !== 8) return `${ranks.length} of 8 ranks.`;
   }
 
+  // Whether the font has any finished ranks to draw yet. A rank is finished by the slash after it.
+  function started(placement) {
+    const ranks = placement.split("/").slice(0, -1);
+    const wrong = ranks.findIndex((rank) => files(rank) !== 8 || /\d\d|[^pnbrqk1-8]/i.test(rank));
+    return ranks.slice(0, wrong < 0 ? 7 : wrong).some((rank) => rank !== "8");
+  }
+
   function cell(char) {
     const item = document.createElement("i");
     item.textContent = char;
@@ -319,7 +326,7 @@ footer p { max-width: 90ch; }
     const [placement] = box.value.trim().split(/\s+/);
     const trouble = problem(placement);
     board.textContent = placement;
-    board.classList.toggle("text", Boolean(trouble));
+    board.classList.toggle("text", Boolean(trouble) && !started(placement));
     note.textContent = trouble || hint;
     note.classList.toggle("wrong", Boolean(trouble) && !typing);
     drawRanks(placement);
