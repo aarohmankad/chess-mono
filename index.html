@@ -49,11 +49,13 @@ header nav a { text-decoration: none; padding-block: 10px; }
 .button.main { background: var(--green); color: #1c2611; }
 .button.main:hover { background: #95c960; }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: clamp(32px, 5vw, 80px); align-items: center; padding-block: clamp(20px, 3vw, 48px) clamp(56px, 7vw, 96px); }
-.hero .lead { margin-block: 24px 32px; font-size: 18px; color: var(--quiet); max-width: 40ch; }
+.hero { display: grid; justify-items: center; gap: clamp(32px, 4vw, 44px); padding-block: clamp(16px, 2vw, 28px) clamp(56px, 7vw, 96px); text-align: center; }
+.hero h1 { font-size: clamp(38px, 4.9vw, 64px); text-wrap: balance; }
+.hero .lead { margin: 18px auto 24px; font-size: 18px; color: var(--quiet); max-width: 62ch; text-wrap: balance; }
+.hero .actions { justify-content: center; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
-.stage { --size: min(600px, 90vw); container-type: inline-size; }
+.stage { width: 100%; max-width: 640px; container-type: inline-size; text-align: left; }
 #board { width: 100%; aspect-ratio: 1; font-size: calc(100cqw / 4.8); line-height: 4.8; white-space: nowrap; overflow: hidden; border-radius: 6px; }
 #board.text { padding: 20px; background: var(--deep); font-size: 9.4cqw; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; cursor: text; }
 .editor { margin-top: 12px; background: var(--deep); border-radius: 8px; }
@@ -65,11 +67,12 @@ header nav a { text-decoration: none; padding-block: 10px; }
 .small { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
 .small:hover { background: var(--line); }
 
-.colours { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 40px; padding: 0; border: 0; }
-.colours legend { padding: 0; margin-bottom: 10px; font-size: 14px; color: var(--quiet); }
+.colours { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-block: 16px; }
+.colours p { font-size: 14px; color: var(--quiet); }
+.colours div { display: flex; gap: 10px; }
 .colours label { position: relative; cursor: pointer; }
 .colours input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.colours span { display: block; width: 48px; height: 48px; border-radius: 6px; background: conic-gradient(var(--b) 25%, var(--a) 0 50%, var(--b) 0 75%, var(--a) 0); }
+.colours span { display: block; width: 44px; height: 44px; border-radius: 6px; background: conic-gradient(var(--b) 25%, var(--a) 0 50%, var(--b) 0 75%, var(--a) 0); }
 .colours input:checked + span { outline: 3px solid #fff; outline-offset: 3px; }
 .colours input:focus-visible + span { outline: 3px solid var(--green); outline-offset: 3px; }
 
@@ -115,8 +118,7 @@ footer { padding-block: 32px 48px; background: var(--deep); font-size: 14px; col
 footer p { max-width: 90ch; }
 
 @media (max-width: 960px) {
-  .hero, .read, .use { grid-template-columns: minmax(0, 1fr); }
-  .stage { max-width: 640px; }
+  .read, .use { grid-template-columns: minmax(0, 1fr); }
   .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
@@ -146,18 +148,20 @@ footer p { max-width: 90ch; }
         <a class="button main" href="fonts/woff2/ChessMonoFEN.woff2" download>Download WOFF2, 33 KB</a>
         <a class="button" href="fonts/ttf/ChessMonoFEN.ttf" download>TTF</a>
       </div>
-      <fieldset class="colours">
-        <legend>Board colours, changed with one line of CSS</legend>
-        <label><input type="radio" name="colour" value="normal" aria-label="Green" checked><span style="--a:#ebecd0;--b:#739552"></span></label>
-        <label><input type="radio" name="colour" value="--walnut" aria-label="Walnut"><span style="--a:#f0d9b5;--b:#b0805a"></span></label>
-        <label><input type="radio" name="colour" value="--ocean" aria-label="Ocean"><span style="--a:#e3ebf3;--b:#6c93b8"></span></label>
-        <label><input type="radio" name="colour" value="--rose" aria-label="Rose"><span style="--a:#fbe6e1;--b:#d9796c"></span></label>
-        <label><input type="radio" name="colour" value="--print" aria-label="Print"><span style="--a:#fff;--b:#bdbbb6"></span></label>
-      </fieldset>
     </div>
 
     <div class="stage">
       <div id="board" class="board">r3r1k1/pp3pbp/1qp1b1p1/2B5/2BP4/Q1n2N2/P4PPP/3R1K1R</div>
+      <div class="colours" role="radiogroup" aria-labelledby="colours">
+        <p id="colours">Colours, set in CSS</p>
+        <div>
+          <label><input type="radio" name="colour" value="normal" aria-label="Green" checked><span style="--a:#ebecd0;--b:#739552"></span></label>
+          <label><input type="radio" name="colour" value="--walnut" aria-label="Walnut"><span style="--a:#f0d9b5;--b:#b0805a"></span></label>
+          <label><input type="radio" name="colour" value="--ocean" aria-label="Ocean"><span style="--a:#e3ebf3;--b:#6c93b8"></span></label>
+          <label><input type="radio" name="colour" value="--rose" aria-label="Rose"><span style="--a:#fbe6e1;--b:#d9796c"></span></label>
+          <label><input type="radio" name="colour" value="--print" aria-label="Print"><span style="--a:#fff;--b:#bdbbb6"></span></label>
+        </div>
+      </div>
       <div class="editor">
         <textarea id="fen" aria-label="The same text, to edit" spellcheck="false" autocapitalize="off" autocomplete="off">r3r1k1/pp3pbp/1qp1b1p1/2B5/2BP4/Q1n2N2/P4PPP/3R1K1R w - - 4 18</textarea>
         <div>
