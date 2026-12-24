@@ -16,13 +16,14 @@ from chess import (
     draw_piece,
     outline,
 )
-from font import Font
+from font import LATIN, Font
 from movetext import Parser
 from replay import FILES, RANKS, SQUARES, Replay, at, waiting
 from rules import feature, glyph_class, lookup, run, seeing, swap, sweep
 
 BY_SQUARE = ("at", "left", "passed", "look", "walk")  # what's kept together for each square
 WAITING = {cell: index for index, cell in enumerate(waiting())}
+NAMES = [*range(0x100, 0x250), *range(0x1E00, 0x1F00)]  # letters in players' names, like ł and ễ
 SPACES = 3  # how many hidden spaces in a row can be closed up
 
 
@@ -109,7 +110,7 @@ def rules(font, space):
 
     # Every glyph the rules mention that isn't in the font yet is a blank one for working with.
     known = set(font.glyph_order)
-    words = re.findall(r"(?<!@)\b[A-Za-z][\w.]*", re.sub(r"\blookup [\w.]+|^} [\w.]+;", "", "\n".join(
+    words = re.findall(r"(?<![@.])\b[A-Za-z][\w.]*", re.sub(r"\blookup [\w.]+|^} [\w.]+;", "", "\n".join(
         [*text.values(), calt]), flags=re.M))  # fmt: skip
     keywords = {"sub", "by", "ignore", "rsub", "subtable", "lookupflag", "IgnoreBaseGlyphs",
                 "IgnoreLigatures", "UseMarkFilteringSet", "NULL"}  # fmt: skip
@@ -156,6 +157,7 @@ def build():
         "Type the moves of a game and see the board.",
         PALETTES,
         tables=("GSUB", "GPOS", "GDEF"),
+        letters=[*LATIN, *NAMES],
     )
     draw(font)
     font.rules.append(rules(font, font.width(font.glyph(" "))))
