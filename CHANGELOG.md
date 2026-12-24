@@ -1,5 +1,9 @@
 # Changelog
 
+## Not released yet
+
+- The board draws a rank at a time, as you type the slash after each one. It used to wait for the whole board.
+
 ## 0.1.0
 
 First release, as Chess Mono. It was called Geist Chess before that.
