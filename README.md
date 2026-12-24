@@ -26,7 +26,7 @@ import "chess-mono"; // the @font-face rules, for bundlers that handle CSS
 Or without a bundler:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chess-mono@1/chess-mono.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chess-mono@0.1/chess-mono.css">
 ```
 
 You can also download the [ttf](fonts/ttf/ChessMonoFEN.ttf) to install it, or the [woff2](fonts/woff2/ChessMonoFEN.woff2) for a website:
