@@ -8,11 +8,23 @@ nothing about it. The pictures go in screenshots/, for you to look at.
 
 import random
 import sys
+import textwrap
 from concurrent.futures import ProcessPoolExecutor
 
 from playwright.sync_api import sync_playwright
 from screenshots import BROWSERS, OUT, ROOT, THEMES, wrong_squares
-from test_pgn import FAMOUS, KASPAROV_TOPALOV, moves_of, played, random_game, san_text
+from test_pgn import (
+    CHESS_COM,
+    FAMOUS,
+    KASPAROV_TOPALOV,
+    TAGS,
+    moves_of,
+    one_line,
+    paste,
+    played,
+    random_game,
+    san_text,
+)
 
 FONT = (ROOT / "fonts" / "woff2" / "ChessMonoPGN.woff2").as_uri()
 COMMENTED = "1. e4 {best  by test} e5 (1... c5 2. Nf3 {(open)}) 2. Nf3 $1 Nc6 3. Bb5!? a6 "
@@ -25,7 +37,7 @@ PAGE = """<!DOCTYPE html><meta charset="utf-8">
   @font-face {{ font-family: "Chess Mono PGN"; src: url("{font}"); }}
   @font-palette-values --dark {{ font-family: "Chess Mono PGN"; base-palette: 1; }}
   body {{ margin: 24px; background: {page}; color: {ink}; }}
-  .pgn {{ font-family: "Chess Mono PGN"; line-height: 5.2; white-space: pre; {palette} }}
+  .pgn {{ font-family: "Chess Mono PGN"; line-height: 5.2; white-space: {space}; {palette} }}
   div {{ font-size: {size}px; overflow: hidden; }}
   textarea {{ font-size: 28px; width: 640px; height: 170px; background: none; color: inherit; }}
 </style>
@@ -72,7 +84,22 @@ def positions():
         texts.append((san_text(moves), moves))
     texts.append((COMMENTED, "e4 e5 Nf3 Nc6 Bb5 a6".split()))
     texts.append((UNFINISHED, "e4 e5 Nf3 Nc6".split()))
+    texts += [(one_line(paste(tags, moves)), moves) for tags in TAGS for _, moves in texts[:3]]
     return [(text, played(moves).board_fen().split("/")) for text, moves in texts]
+
+
+def pasted_lines(name):
+    """A paste with its line breaks still in it, which needs white-space: nowrap.
+
+    WebKit shapes the text on each side of a blank line separately, so there it has to go.
+    """
+    moves = moves_of(KASPAROV_TOPALOV)
+    pgn = paste(CHESS_COM, moves)
+    wrapped = "\n".join([CHESS_COM, "", *textwrap.wrap(pgn.split("\n\n")[1], 80)])
+    texts = [pgn, wrapped]
+    if name == "webkit":
+        texts = [text.replace("\n\n", "\n") for text in texts]
+    return [(text, played(moves).board_fen().split("/")) for text in texts]
 
 
 def check(name):
@@ -95,7 +122,15 @@ def check(name):
                 wrong = wrong_squares(file, box, size, scale, ranks)
                 if wrong:
                     problems.append(f"{text[:30]!r}... at {size}px: {len(wrong)} wrong squares")
+        for index, (text, ranks) in enumerate(pasted_lines(name)):
+            show(page, text, 40, THEMES["light"], name, space="nowrap")
+            file = OUT / f"pgn-{name}-lines-{index}.png"
+            page.screenshot(path=file)
+            wrong = wrong_squares(file, page.locator("#pgn").bounding_box(), 40, scale, ranks)
+            if wrong:
+                problems.append(f"line breaks {index}: {len(wrong)} wrong squares")
         times = [timing(page, plies) for plies in LENGTHS]
+        times.append(timing(page, 80, pasted=True))
         missing = out_of_steps(page)
         if missing:
             problems.append(f"{missing} tightly written positions aren't drawn")
@@ -105,7 +140,7 @@ def check(name):
         if copied != KASPAROV_TOPALOV:
             problems.append(f"copying gives {copied!r}")
         problems += example_page(new_page())
-        speed = ", ".join(f"{plies}: {ms:.0f} ms" for plies, ms in zip(LENGTHS, times))
+        speed = ", ".join(f"{plies}: {ms:.0f} ms" for plies, ms in zip([*LENGTHS, "80 pasted"], times))
         print(f"{name:13} {browser.version:14} plies {speed}   {'; '.join(problems) or 'ok'}")
         browser.close()
     return not problems
@@ -153,15 +188,15 @@ def out_of_steps(page):
     return failed
 
 
-def timing(page, plies):
+def timing(page, plies, pasted=False):
     moves = [("Nf3", "Nf6", "Ng1", "Ng8")[index % 4] for index in range(plies)]
-    text = san_text(moves)
+    text = one_line(paste(CHESS_COM, moves, result="")).strip() if pasted else san_text(moves)
     return page.evaluate(MEASURE, [text + "!" * extra for extra in range(5)])["time"]
 
 
-def show(page, text, size, colours, name):
+def show(page, text, size, colours, name, space="pre"):
     file = OUT / f"pgn-{name}.html"  # a page has to be a file itself to load a font from one
-    file.write_text(PAGE.format(font=FONT, size=size, text=text, **colours))
+    file.write_text(PAGE.format(font=FONT, size=size, text=text, space=space, **colours))
     page.goto(file.as_uri())
     page.evaluate("document.fonts.ready")
     file.unlink()

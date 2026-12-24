@@ -38,12 +38,13 @@ LATIN = [
 
 
 class Font:
-    def __init__(self, family, about, palettes, tables=("GSUB",)):
+    def __init__(self, family, about, palettes, tables=("GSUB",), letters=LATIN):
         """palettes is a list of {colour name: "#rrggbb"}, all with the same names.
 
         tables is what the rules are for. GSUB swaps glyphs, GPOS moves them and GDEF sorts them.
+        letters is the code points to keep from Geist Mono.
         """
-        self.font = load_base()
+        self.font = load_base(letters)
         self.family = family
         self.about = about
         self.tables = tables
@@ -166,8 +167,8 @@ class Font:
                 table.setName(text, number, *mac_english)
 
 
-def load_base():
-    """Geist Mono cut down to Latin, without hinting, and with only its kerning kept."""
+def load_base(letters):
+    """Geist Mono cut down to these letters, without hinting, and with only its kerning kept."""
     # Keeping the old timestamp means the same input always makes the same file.
     font = TTFont(BASE, recalcTimestamp=False)
 
@@ -180,7 +181,7 @@ def load_base():
     options.drop_tables += ["meta", "gasp", "GSUB"]
 
     subsetter = subset.Subsetter(options)
-    subsetter.populate(unicodes=LATIN)
+    subsetter.populate(unicodes=letters)
     subsetter.subset(font)
     return font
 

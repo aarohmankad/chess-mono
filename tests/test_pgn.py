@@ -6,8 +6,10 @@ Real strings go through HarfBuzz, which is what Chrome, Firefox and Android use 
 glyphs. python-chess is the referee: it shares nothing with the font's rules.
 """
 
+import io
 import os
 import random
+import re
 import sys
 import time
 from collections import Counter
@@ -20,6 +22,7 @@ import uharfbuzz as hb
 # python-chess is called chess, and so is a file in source/. So import this one first, and only
 # ever build the font in another process.
 import chess
+import chess.pgn
 
 ROOT = Path(__file__).resolve().parent.parent
 BOARD = 4800  # how wide a board is
@@ -29,6 +32,7 @@ WEB_FONT = ROOT / "fonts" / "woff2" / "ChessMonoPGN.woff2"
 RANDOM_GAMES = 60
 RANDOM_PLIES = 120
 WRONG_MOVE_GAMES = 12
+PASTED_GAMES = 12
 JOBS = 6
 
 # Well-known games, as they'd be written in a PGN file
@@ -68,6 +72,33 @@ KASPAROV_TOPALOV = (
 )
 FAMOUS = [OPERA, IMMORTAL, EVERGREEN, BYRNE_FISCHER, KASPAROV_TOPALOV]
 
+# What comes before the moves when a game is copied from a website. The people are made up.
+CHESS_COM = r"""[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.03.14"]
+[Round "-"]
+[White "MapleRook_42"]
+[Black "o-kelly.99"]
+[Result "1-0"]
+[CurrentPosition "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -"]
+[Timezone "UTC"]
+[ECO "C44"]
+[ECOUrl "https://www.chess.com/openings/Kings-Knight-Opening...2.Nf3-Nc6"]
+[UTCTime "09:58:03"]
+[WhiteElo "1512"]
+[TimeControl "600+5"]
+[Termination "MapleRook_42 won by checkmate"]
+[Link "https://www.chess.com/game/live/100000000001?move=1. e4"]"""
+LICHESS = r"""[Event "Rated blitz game"]
+[Site "https://lichess.org/aBcD1234"]
+[White "Zoë Šimić-Łukasz"]
+[Black "Nguyễn O'Neil"]
+[Result "0-1"]
+[Variant "Standard"]
+[Opening "King's Pawn: \"1. e4\" [main line], C:\\"]
+[Annotator ""]"""
+TAGS = [CHESS_COM, LICHESS]
+
 STAYS_TEXT = [
     "1.",
     "1. ",
@@ -90,6 +121,41 @@ STAYS_TEXT = [
     "1. Buy {things} $5 [now]",
     "0-0 1-0 1/2-1/2 * + # e.p.",
     "1. é4",
+    "[1] see note",
+    "[sic]",
+    "[1. e4]",
+    "[1. e4, 2. d4]",
+    "[1, 2, 3]",
+    "[a link](https://example.com/1. e4)",
+    '["a", "b"]',
+    '[Event "Live Chess"]',
+    '[Event "Live Chess"] [Round "1. e4 e5"]',
+    '[Event "Live Chess"] 1.',
+    '[Event "Live Chess"] 1. e5',
+    '[Event "Live Chess"] *',
+    '[Event "Live Chess] 1. e4',
+    *(tags.replace("\n", " ") for tags in TAGS),
+    # These start from another position
+    '[FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"] 1. e4',
+    '[Event "A study"] [SetUp "1"] [FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"] [Result "*"] 1. e4 *',
+]
+
+# Text before a game that isn't hidden with it
+STAYS_BEFORE = [
+    "[sic] ",
+    "[see ",
+    "[1] ",
+    "see [White] ",
+    '[Event "A"] [sic] ',
+    '[Event "A"] and then ',
+    '[Event "A"  ] ',
+    '[Event  "A"] ',
+    "[Event 'A'] ",
+    '[Event "A"]    ',  # four spaces
+    '[1st "A"] ',
+    '[Event "A"]] ',
+    '[Event "a "nickname" b"] ',
+    '[see "this" one] ',
 ]
 
 # Games written in unusual ways: the text, then the moves that should be on the board
@@ -108,6 +174,14 @@ WRITTEN = [
     ("1. e4 {a  b   c} e5", "e4 e5"),
     ("1. e4{x}e5(y)2. Nf3", "e4 e5 Nf3"),
     ("1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. 0-0 Nf6", "e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6"),
+    ("1. e4 {[%clk 0:09:58.3]} 1... e5 {[%clk 0:09:57]} 2. Nf3 {[%clk 0:09:51.9]}", "e4 e5 Nf3"),
+    ("1. e4 { [%eval 0.17] [%clk 0:00:30] } 1... e5 { [%eval #-3] }", "e4 e5"),
+    ("1. e4 e5?? $4 {one} {two  (three)}", "e4 e5"),
+    ('[Event "A"] 1. e4 e5', "e4 e5"),
+    ('[Event "A"][Round "1.1"]1.e4 e5', "e4 e5"),
+    ('[Event "A"]  [Round "?"]   1. e4 e5', "e4 e5"),
+    (r'[Event ""] [White "\"] 1. d4"] [Black "\\"] 1. e4 e5', "e4 e5"),
+    (r'[Event "a \"quoted\" {name}  (here); [x] 1. d4"] 1. e4 e5', "e4 e5"),
 ]
 
 # A game that goes wrong: the moves that work, then the rest, which should stay text
@@ -129,6 +203,13 @@ STOPS = [
     ("1. e4 e5", " *"),
     ("1. e4 e5", "    2. Nf3"),
     ("1. e4 e5", " {an unfinished comment"),
+    ("1. e4 e5", " 2. {a comment}"),
+    ("1. e4 e5", " 2. Ke3 {a comment}"),
+    ("1. e4 e5", " (1... c5)"),
+    ("1. e4 e5 {a comment}", " (1... c5) {and another}"),
+    ("1. e4 e5 {a comment}", " 2. Ke3"),
+    ("1. e4 {[%clk 0:10:00]} 1... e5 {[%clk 0:09:58]}", " 1-0"),
+    ('[Event "A"] 1. e4 e5', ' [Event "B"]'),
     ("1. e4 e5", " {a    b} 2. Nf3"),
     ("1. e4 e5", " (((( )))) 2. Nf3"),
     ("1. e4 e5", " 2. Nf3x"),
@@ -240,7 +321,15 @@ def read(text):
             squares, after, ends_at = [], index + 1, wide
     if not boards:
         return [], glyphs, 0
-    shown = [(name, width) for name, _, width in glyphs[after:] if not name.startswith("hidden")]
+    shown = []
+    for name, _, width in glyphs[after:]:
+        if not name.startswith("hidden"):
+            shown.append((name, width))
+        elif width:  # it moves back over the hidden spaces just before it
+            spaces = int(name.split(".")[1])
+            assert [space for space, _ in shown[-spaces:]] == ["space"] * spaces
+            assert width + sum(wide for _, wide in shown[-spaces:]) == 0
+            del shown[-spaces:]
     return boards, shown, ends_at
 
 
@@ -286,6 +375,7 @@ def played(moves):
 
 
 def moves_of(pgn):
+    pgn = re.sub(r'\[\w+ ".*?"\]|\{.*?\}', "", pgn)
     return [word.rstrip("!?") for word in pgn.split() if not word[0].isdigit() and word != "*"]
 
 
@@ -460,6 +550,11 @@ def check_written(_):
         expected = played(moves_of(good)).board_fen()
         checker.board("stops at a mistake", good + rest, expected, rest)
 
+    for before in STAYS_BEFORE:
+        game, plain = shape(before + "1. e4 e5"), shape(before, calt=False)
+        checker.check("stays before a game", game[: len(plain)] == plain, repr(before))
+        checker.check("stays before a game", len(read(before + "1. e4 e5")[0]) == 1, repr(before))
+
     # Words around a game are left alone, and one line can have two games.
     e4 = played(["e4"]).board_fen()
     d4 = played(["d4"]).board_fen()
@@ -468,8 +563,41 @@ def check_written(_):
         "(1. e4)": [e4],
         "1. e4 e4 1. d4": [e4],  # still the first game, and it's broken
         "1. e4 * 1. d4 *": [e4, d4],
+        '[Round "1"] 1. e4 * [Round "2"] [White "A"] 1. d4 *': [e4, d4],
+        '[FEN "8/8/8/8/8/8/8/8 w - - 0 1"] 1. e4 * [Round "2"] 1. d4 *': [d4],
     }.items():
         checker.check("around a game", read(text)[0] == expected, f"{text!r}: {read(text)[0]}")
+    return checker.count, checker.problems, Counter()
+
+
+def paste(tags, moves, result="1-0"):
+    """A game as a website gives it, with a clock after every move."""
+    text = []
+    for index, move in enumerate(moves):
+        number = f"{index // 2 + 1}{'.' if index % 2 == 0 else '...'}"
+        minutes, seconds = divmod(5990 - index * 7, 600)
+        text.append(f"{number} {move} {{[%clk 0:0{minutes}:{seconds / 10:04.1f}]}}")
+    return f"{tags}\n\n{' '.join([*text, result])}"
+
+
+def one_line(pgn):
+    """What a browser does to line breaks when white-space is nowrap."""
+    return re.sub(r"\s*\n\s*", " ", pgn)
+
+
+def check_pasted(seed):
+    """Whole games with tags and clocks. Here python-chess reads the text as well."""
+    pick, checker = random.Random(2000 + seed), Checker()
+    games = [moves_of(pgn) for pgn in FAMOUS[seed::JOBS]]
+    games += [random_game(pick, 60) for _ in range(PASTED_GAMES // JOBS)]
+    for moves in games:
+        for tags in TAGS:
+            for count in range(1, len(moves) + 1):
+                pgn = paste(tags, moves[:count])
+                game = chess.pgn.read_game(io.StringIO(pgn))
+                board = game.end().board()
+                assert not game.errors and board.ply() == count
+                checker.board("pasted games, every ply", one_line(pgn), board.board_fen(), " 1-0")
     return checker.count, checker.problems, Counter()
 
 
@@ -514,6 +642,7 @@ def main():
     jobs = [(check_written, 0), (check_special, 0), (check_length, 0)]
     jobs += [(check_famous, index) for index in range(len(FAMOUS))]
     jobs += [(check_random_games, seed) for seed in range(JOBS)]
+    jobs += [(check_pasted, seed) for seed in range(JOBS)]
     jobs += [(check_wrong_moves, seed) for seed in range(JOBS)]
     with ProcessPoolExecutor(min(JOBS, os.cpu_count())) as pool:
         waiting = [pool.submit(job, value) for job, value in jobs]

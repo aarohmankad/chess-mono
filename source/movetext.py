@@ -16,6 +16,7 @@ PIECE_LETTERS = "NBRQK"
 PROMOTIONS = "NBRQ"
 GAPS = ("gap1", "gap2", "gap3")  # spaces in a row. A fourth one ends the game
 DEPTHS = (1, 2, 3)  # brackets inside brackets
+FIRST = ("first", "led")  # the 1 that starts a game, on its own or after some tags
 
 # What a character becomes: (the state before it, the characters, the new state)
 READY = ("dot", *GAPS, "shut")  # places a move can start
@@ -43,7 +44,7 @@ COMPLETE = ("square", "toSquare", "pawnSquare", "promoted", "short", "long")
 SUFFIX = ("check", "mark")  # + and #, then ! and ?
 DONE = (*COMPLETE, *SUFFIX)
 NUMBERS = [
-    (("first", "number", "dot"), ".", "dot"),
+    ((*FIRST, "number", "dot"), ".", "dot"),
     (("number",), "0123456789", "number"),
     ((*GAPS, "shut"), "123456789", "number"),
     ((*GAPS, "shut"), "$", "note"),  # $1 and so on, which stand for ! and ?
@@ -77,7 +78,11 @@ class Parser:
         self.states = {}  # {(state, side): its glyphs}
         self.brackets = {}  # {(state, side): glyphs}, for the brackets around comments
         self.comment_gaps = [self.state(" ", f"inside{number}", "W") for number in (1, 2, 3)]
-        self.raw = sorted(set(font.characters.values()))
+        self.tag_gaps = [self.state(" ", f"tagged{number}", "W") for number in (1, 2, 3)]
+        self.between = [self.state(" ", f"between{number}", "W") for number in (1, 2, 3)]
+        self.name_gap = self.state(" ", "nameGap", "W")
+        # .notdef is any character that isn't in the font. Chromium lets the rules see it.
+        self.raw = [*sorted(set(font.characters.values())), ".notdef"]
 
     # Glyphs
 
@@ -110,7 +115,8 @@ class Parser:
     def read(self):
         """Every rule here reads the glyph that the one before it just became."""
         # A rule can only list glyphs that exist, and each round makes more. Stop once none do.
-        self.state("1", "first", "W")
+        for state in FIRST:
+            self.state("1", state, "W")
         made = 0
         while made < len(self.plain):
             made = len(self.plain)
@@ -135,13 +141,16 @@ class Parser:
             brackets = self.bracket_rules()
         return [
             *self.comment_lookups(brackets),
-            ("read", sweep("read", *self.comment_rules(), *rules, *self.start_rules())),
-        ]
+            *self.tag_lookups(),
+            ("read", sweep("read", *self.comment_rules(), *rules, *self.tag_rules(),
+                *self.start_rules())),
+        ]  # fmt: skip
 
     def start_rules(self):
-        """A game starts at 1. but not in the middle of a word, a number or a link."""
-        one, dot = self.font.glyphs("1.")
-        before = [*self.wordish(), *self.plain, "comment"]
+        """A game starts at 1. but not in the middle of a word, a number, a link or a list."""
+        one, dot, bracket = self.font.glyphs("1.[")
+        states = [name for name in self.plain if name != self.name_gap]
+        before = [*self.wordish(), *states, "comment", bracket]
         return [
             f"ignore sub {glyph_class(before)} {one}' {dot};",
             f"sub {one}' {dot} by {self.state('1', 'first', 'W')};",
@@ -206,6 +215,60 @@ class Parser:
         lookups.append(("bracket", seeing("bracket", seen, *bracket_rules)))
         return lookups
 
+    # Tags, like [White "Someone"]. They work like comments, and only count if a game comes next.
+
+    def tag_rules(self):
+        bracket, close, quote, slash, space, one, dot = self.font.glyphs('[]"\\ 1.')
+        first, following, setup = self.openings()
+        opened, closed, end = self.tag_marks()
+        letters = [name for code, name in self.font.characters.items() if chr(code).isalpha()]
+        within = [opened, "tagged", *self.tag_gaps]
+        between = glyph_class([end, *self.between])
+        before = [*self.wordish(), *self.plain, "tagName"]
+        fen = " ".join(self.font.glyphs("FEN "))
+
+        def spaces(before, gaps):
+            return [f"sub {old} {space}' by {new};" for old, new in zip([before, *gaps], gaps)]
+
+        return [
+            run([*self.font.letters_and_digits(), self.font.glyph("_")], "addName",
+                before=glyph_class([first, following, setup, "tagName"])),
+            f"sub tagName {space}' by {self.name_gap};",
+            f"sub {self.name_gap} {quote}' by {opened};",
+            f"sub {glyph_class(within)} {quote}' by {closed};",
+            run([slash], "addEscape", before=glyph_class(within)),
+            run([name for name in self.raw if name != space], "addTagged",
+                before=glyph_class([*within, "escape"])),
+            *spaces(glyph_class([opened, "tagged", "escape"]), self.tag_gaps),
+            f"sub {closed} {close}' by {end};",
+            *spaces(end, self.between),
+            f"sub {between} {bracket}' {fen} by {setup};",
+            f"sub {between} {bracket}' {glyph_class(letters)} by {following};",
+            f"ignore sub {glyph_class(before)} {bracket}';",
+            f"sub {bracket}' {fen} by {setup};",
+            f"sub {bracket}' {glyph_class(letters)} by {first};",
+            run([one], "lead", before=between, after=dot),
+        ]  # fmt: skip
+
+    def openings(self):
+        """The [ of the first tag, of one after it, and of a tag that sets up another position."""
+        return [self.state("[", state, "W") for state in ("tagFirst", "tagNext", "setup")]
+
+    def tag_marks(self):
+        return self.state('"', "opened", "W"), self.state('"', "closed", "W"), self.state("]", "tagEnd", "W")
+
+    def tag_lookups(self):
+        """A game from a set-up position isn't one we can play, so it doesn't start."""
+        def adding(name, marker):
+            letters = [glyph for glyph in self.raw if glyph != self.font.glyph(" ")]
+            return name, sweep(name, *(f"sub {glyph} by {glyph} {marker};" for glyph in letters))
+
+        one, [first, _, setup] = self.font.glyph("1"), self.openings()
+        lead = seeing("lead", [first, setup], f"ignore sub {setup} {one}';",
+            f"sub {one}' by {self.state('1', 'led', 'W')};")  # fmt: skip
+        return [adding("addName", "tagName"), adding("addTagged", "tagged"),
+            adding("addEscape", "escape"), ("lead", lead)]  # fmt: skip
+
     # The next passes: give each move a block
 
     def moves(self):
@@ -221,7 +284,7 @@ class Parser:
                 finders += [run(ends, name, before=before) for before in befores]
 
         more = [*self.all("toFile", "takes"), *self.wordish()]
-        first = self.all("first")
+        first = self.all(*FIRST)
         tails = [f"tail.{part}" for part in range(PARTS)]
         return [
             *adders,
@@ -323,10 +386,19 @@ class Parser:
         """
         spaces = {name: f"hiddenGap{n}" for n, gap in enumerate(GAPS, 1) for name in self.all(gap)}
         spaces |= {name: f"hiddenGap{n}" for n, name in enumerate(self.comment_gaps, 1)}
-        firsts = {name: "hiddenFirst" for name in self.all("first")}  # the game before stops here
+        for gaps in (self.tag_gaps, self.between, [self.name_gap]):
+            spaces |= {name: f"hiddenGap{n}" for n, name in enumerate(gaps, 1)}
+        # Whatever's before these is left alone.
+        firsts = {name: "hiddenFirst" for name in self.all("first", "tagFirst")}
+        notes = ("comment", "tagName", "tagged", "escape")
         suffix = self.all(*SUFFIX)
+        # A comment on the last move can be hidden too, if there's nothing else before it.
+        comments = {*self.all(*GAPS, "note", "brace0"), *self.comment_gaps}
+        others = [name for name in self.plain if name not in comments]
+        last = [*suffix, *self.only("}", "shut")]
         letters = [name for name in self.plain if name not in {*spaces, *firsts, *suffix}]
-        become = {**{name: "hidden" for name in [*letters, *suffix]}, **spaces, **firsts, "comment": "hiddenComment"}
+        become = {**{name: "hidden" for name in [*letters, *suffix]}, **spaces, **firsts,
+            **{name: "hiddenComment" for name in notes}}  # fmt: skip
         raw = [glyph for glyph in self.raw if glyph != self.font.glyph(" ")]
         good = ["good", "past"]
         hidden = ["hidden", *dict.fromkeys(spaces.values()), "hiddenComment"]
@@ -337,8 +409,8 @@ class Parser:
         return [
             seeing(
                 "hideSuffix",
-                [*good, "bad", "hidden", *suffix],
-                f"sub {glyph_class([*good, 'hidden'])} {glyph_class(suffix)}' by hidden;",
+                [*good, "bad", "hidden", *others],
+                f"sub {glyph_class([*good, 'hidden'])} {glyph_class(last)}' by hidden;",
             ),
             # Going backwards, so that each character can follow the one after it.
             lookup(
