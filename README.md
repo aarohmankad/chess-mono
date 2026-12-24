@@ -7,7 +7,7 @@
 
 A font that draws a chess board when you type a [FEN](https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation) string. It's a version of [Geist Mono](https://github.com/vercel/geist-font).
 
-There's no JavaScript. The logic is OpenType substitution rules and the drawing is a colour table, all inside the font file. The text underneath stays FEN, so you can still copy it, search it or paste it anywhere.
+Drawing a board takes no JavaScript. The logic is OpenType substitution rules and the drawing is a colour table, all inside the font file. The text underneath stays FEN, so you can still copy it, search it or paste it anywhere.
 
 It started from [Smart Fonts](https://github.com/blakecyze/smart-fonts) by Blake Cyze, and uses a cut-down version of its engine. It isn't an official Vercel font.
 
@@ -41,6 +41,25 @@ There's a second palette for dark pages:
 
 @media (prefers-color-scheme: dark) { .fen { font-palette: --dark; } }
 ```
+
+### Selecting a board
+
+A board is still a row of characters, and nearly all its width belongs to the last one. So by default it's easy to select one character by accident. A font can't change that, but a page can. Put the board in an element of its own:
+
+```html
+<span class="fen board">r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR</span>
+```
+
+```css
+.board {
+  -webkit-user-select: all;
+  user-select: all;
+}
+```
+
+One click then selects the whole board, and copying gives the whole placement.
+
+Browsers ignore that inside a text box. For those, [examples/select-board.js](examples/select-board.js) is a small optional script that does the same for any `<textarea class="fen">`.
 
 [examples/index.html](examples/index.html) has all of this working, with a box to type in.
 
@@ -93,7 +112,7 @@ python3 -m venv .venv
 .venv/bin/python tests/test_font.py
 ```
 
-`tests/screenshots.py` takes pictures in all three browsers, then checks that every piece shows and that copying gives the FEN back. It needs `.venv/bin/playwright install` first.
+`tests/selecting.py` checks that a board selects and copies as one thing. `tests/screenshots.py` takes pictures in all three browsers, then checks that every piece shows and that copying gives the FEN back. They both need `.venv/bin/playwright install` first.
 
 ## Licence
 

@@ -24,19 +24,20 @@
   </head>
   <body>
     <h1>Geist Chess</h1>
-    <p>Every board here is ordinary text in a font. Select one and copy it, and you get the FEN back.</p>
+    <p>Every board here is ordinary text in a font. Click one to select it, then copy, and you get the FEN back.</p>
 
-    <label for="try">Byrne against Fischer, 1956, just before the queen sacrifice. Delete a character, then put it back.</label>
+    <label for="try">Byrne against Fischer, 1956, just before the queen sacrifice. Paste or type a position of your own.</label>
     <textarea id="try" class="fen" spellcheck="false" autocapitalize="off" autocomplete="off">r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17</textarea>
 
     <h2>More positions</h2>
     <div class="games">
-      <figure><div class="fen">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR</div><figcaption>The start</figcaption></figure>
-      <figure><div class="fen">r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR</div><figcaption>Scholar's mate</figcaption></figure>
-      <figure><div class="fen">1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5</div><figcaption>Morphy's Opera Game</figcaption></figure>
+      <figure><div class="fen board">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR</div><figcaption>The start</figcaption></figure>
+      <figure><div class="fen board">r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR</div><figcaption>Scholar's mate</figcaption></figure>
+      <figure><div class="fen board">1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5</div><figcaption>Morphy's Opera Game</figcaption></figure>
     </div>
 
     <h2>In a sentence</h2>
-    <p class="fen sentence">With White to move, 8/8/8/8/8/4k3/4p3/4K3 is stalemate.</p>
+    <p class="fen sentence">With White to move, <span class="board">8/8/8/8/8/4k3/4p3/4K3</span> is stalemate.</p>
+    <script src="select-board.js"></script>
   </body>
 </html>
