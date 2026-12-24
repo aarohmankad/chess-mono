@@ -4,6 +4,8 @@
 
 A font that draws a chess board when you type a [FEN](https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation) string. Everything else you type is [Geist Mono](https://github.com/vercel/geist-font).
 
+There's also [a PGN font](#the-pgn-font), which plays through the moves of a game and draws where it's got to. [Try it here](https://aarohmankad.github.io/chess-mono/pgn.html).
+
 Drawing a board takes no JavaScript. The logic is OpenType substitution rules and the drawing is a colour table, all inside the font file. The text underneath stays FEN, so you can still copy it, search it or paste it anywhere.
 
 The letters are Geist Mono. The build code is adapted from [Smart Fonts](https://github.com/blakecyze/smart-fonts) by Blake Cyze. The chess rules and pieces are original. It isn't an official Vercel font.
@@ -23,7 +25,7 @@ import "chess-mono"; // the @font-face rules, for bundlers that handle CSS
 Or without a bundler:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chess-mono@0.1/chess-mono.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chess-mono@0.2/chess-mono.css">
 ```
 
 You can also download the [ttf](fonts/ttf/ChessMonoFEN.ttf) to install it, or the [woff2](fonts/woff2/ChessMonoFEN.woff2) for a website:
@@ -92,8 +94,6 @@ Browsers ignore that inside a text box. For those, [select-board.js](select-boar
 The first part of a FEN string, the piece placement: 8 ranks with slashes between them, each adding up to exactly 8 files. It draws a rank at a time. Each one appears when you type the slash after it, and the last one when it's full. Anything from the first mistake onwards stays as ordinary Geist Mono, to the right of the board.
 
 A rank of `8` on its own waits until there's a finished rank with a piece in it, so `8/10` and `8/8/2026` stay as text.
-
-Drawing a rank at a time is newer than 0.1.0, the version on npm, which waits for the whole board. The font files here have it.
 
 It can't have a letter, digit, `/`, `-`, `_` or `.` right before it, and the last rank can't have a letter, digit or `/` right after it. That keeps boards out of links and file paths.
 
@@ -239,7 +239,7 @@ python3 -m venv .venv
 .venv/bin/python tests/test_pgn.py
 ```
 
-`tests/selecting.py` checks that a board selects and copies as one thing. `tests/screenshots.py` takes pictures in all three browsers, then checks that every piece shows and that copying gives the FEN back. `tests/screenshots_pgn.py` does the same for the PGN font, and times it. They all need `.venv/bin/playwright install` first.
+`tests/selecting.py` and `tests/selecting_pgn.py` check that a board selects and copies as one thing, and `tests/stepping.py` clicks through games. `tests/screenshots.py` takes pictures in all three browsers, then checks that every piece shows and that copying gives the FEN back. `tests/screenshots_pgn.py` does the same for the PGN font, and times it. They all need `.venv/bin/playwright install` first.
 
 `tests/test_pgn.py` plays random and famous games through the font and through [python-chess](https://github.com/niklasf/python-chess), and checks that they agree after every move. It also tries thousands of illegal moves.
 

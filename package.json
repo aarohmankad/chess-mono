@@ -1,6 +1,6 @@
 {
   "name": "chess-mono",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Fonts that draw a chess board when you type a FEN string or the moves of a game.",
   "keywords": ["font", "chess", "fen", "pgn", "opentype", "color-font", "monospace", "webfont"],
   "homepage": "https://github.com/aarohmankad/chess-mono#readme",

@@ -16,7 +16,7 @@ from rules import LANGUAGES
 
 BASE = Path(__file__).resolve().parent / "geist" / "GeistMono-Regular.ttf"
 
-VERSION = "0.100"
+VERSION = "0.200"
 COPYRIGHT = (
     "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font). "
     "Copyright 2026 Blake Cyze (https://github.com/blakecyze/smart-fonts). "

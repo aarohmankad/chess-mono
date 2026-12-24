@@ -134,7 +134,7 @@ footer p { max-width: 90ch; }
   .editor .small { padding-inline: 8px; }
   .hero { gap: 18px; padding-top: 4px; }
   .hero .lead { margin-block: 10px 14px; line-height: 1.45; }
-  header nav a:not(:last-child) { display: none; }
+  header nav a:not(.other) { display: none; }
   .games { gap: 32px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -148,6 +148,7 @@ footer p { max-width: 90ch; }
       <a href="#read">How it reads</a>
       <a href="#games">Positions</a>
       <a href="#use">Use it</a>
+      <a class="other" href="pgn.html">PGN font</a>
       <a href="https://github.com/aarohmankad/chess-mono">GitHub</a>
     </nav>
   </header>
@@ -261,7 +262,7 @@ footer p { max-width: 90ch; }
     </div>
     <div class="code">
       <div><span>Or, with no build step</span><button class="small" data-copy="link" type="button">Copy HTML</button></div>
-<pre id="link">&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chess-mono@0.1/chess-mono.css"&gt;</pre>
+<pre id="link">&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chess-mono@0.2/chess-mono.css"&gt;</pre>
     </div>
     </div>
   </div>

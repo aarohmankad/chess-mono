@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet
+## 0.2.0
 
 - The board draws a rank at a time, as you type the slash after each one. It used to wait for the whole board.
 - Add Chess Mono PGN, a second font that plays through the moves of a game and draws the board.
