@@ -69,9 +69,9 @@ Use filled shapes, because strokes and transforms are ignored. The font adds its
 - You can't see the caret inside a drawn board, because its characters have no width. Editing with the keyboard still works. `font-feature-settings: "calt" 0` shows the text.
 - Any letter spacing other than 0 turns the board off.
 - Screen readers read the raw FEN, so add a label if that matters.
-- Apps without colour font support show a frame and plain pieces, with no squares.
+- Apps without colour font support show a plain grid with outlined and solid pieces.
 
-I've tested it in Chromium, Firefox and WebKit, but not in desktop apps.
+I've tested it in Chromium (with and without the GPU), Firefox and WebKit, but not in desktop apps.
 
 ## How it works
 
@@ -82,7 +82,7 @@ Font rules can't count, but a glyph can stand for a number. Every FEN character 
 3. Going backwards from there, every character becomes its drawn version.
 4. Anything left over goes back to being a plain letter.
 
-The drawn glyphs have no width, apart from the last one, which is as wide as the board. So they all start from the same place, and each piece is already drawn at the right offset. The first character paints the squares.
+The drawn glyphs have no width, apart from the last one, which is as wide as the board. So they all start from the same place, and each one is already drawn at the right offset. Every character paints its own squares along with its piece, so it never matters which one a browser draws first.
 
 ## Build
 
@@ -93,7 +93,7 @@ python3 -m venv .venv
 .venv/bin/python tests/test_font.py
 ```
 
-`tests/screenshots.py` takes pictures in all three browsers and checks that copying gives the FEN back. It needs `.venv/bin/playwright install` first.
+`tests/screenshots.py` takes pictures in all three browsers, then checks that every piece shows and that copying gives the FEN back. It needs `.venv/bin/playwright install` first.
 
 ## Licence
 

@@ -18,7 +18,7 @@ from fontTools.ttLib import TTFont
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "source"))
 
-from chess import BOARD, PIECES, SQUARE, build  # noqa: E402 (needs the line above)
+from chess import BLEED, BOARD, PIECES, SQUARE, build  # noqa: E402 (needs the line above)
 
 START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
 FUZZ_ROUNDS = 20_000
@@ -193,15 +193,24 @@ def check_squares(checker):
             continue
         rank, file = int(place[1]), int(place[3]) - 1
         expected = (file * SQUARE, middle + (3 - rank) * SQUARE)
-        is_first = (rank, file) == (0, 0)
-        checker.check(len(layers) == (4 if is_first else 2), f"{name} has {len(layers)} layers")
-        for layer in layers[-2:]:
+        checker.check(len(layers) == 3, f"{name} has {len(layers)} layers")
+        check_background(checker, name, font["glyf"][layers[0].name], expected)
+        for layer in layers[1:]:
             [part] = font["glyf"][layer.name].components
             source = checker.names[order.index(part.glyphName)]
             checker.check((part.x, part.y) == expected, f"{name} is at {part.x}, {part.y}")
             checker.check(source.startswith(f"piece.{letter}."), f"{name} shows {source}")
         painted += 1
     checker.check(painted == 64 * len(PIECES), f"only {painted} pieces are painted")
+
+
+def check_background(checker, name, square, corner):
+    """A piece has to bring its own square, and not reach far into the ones beside it."""
+    x, y = corner
+    covers = square.xMin == x and square.yMax == y + SQUARE
+    covers = covers and x + SQUARE <= square.xMax <= x + SQUARE + BLEED
+    covers = covers and y - BLEED <= square.yMin <= y
+    checker.check(covers, f"{name} doesn't paint its own square")
 
 
 def main():

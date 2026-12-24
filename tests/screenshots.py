@@ -1,14 +1,17 @@
-"""Takes pictures of the font in Chromium, Firefox and WebKit, and checks that copying works.
+"""Takes pictures of the font in real browsers, and checks the pieces show and copying works.
 
 python tests/screenshots.py
 
+Chromium runs twice, because it draws text differently with the GPU, which is what people have.
 The pictures go in screenshots/, for you to look at. Needs `playwright install` first.
 """
 
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,6 +19,7 @@ FONT = (ROOT / "fonts" / "woff2" / "GeistChess.woff2").as_uri()
 OUT = ROOT / "screenshots"
 
 ITALIAN = "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
+RANKS = ITALIAN.split()[0].split("/")
 EVERY_PIECE = "kqbnrpkq/bnrpkqbn/8/1p1P1p1P/P1p1P1p1/8/KQBNRPKQ/BNRPKQBN"
 
 PAGE = """<!DOCTYPE html><meta charset="utf-8">
@@ -33,6 +37,15 @@ PAGE = """<!DOCTYPE html><meta charset="utf-8">
 <textarea class="fen">{italian}</textarea>
 """
 
+GPU = ["--enable-gpu-rasterization", "--ignore-gpu-blocklist", "--use-angle=metal"]
+BROWSERS = {  # name: which browser, how to start it, and pixels per CSS pixel
+    "chromium": ("chromium", {}, 1),
+    "chromium-gpu": ("chromium", {"channel": "chromium", "args": GPU}, 2),
+    "firefox": ("firefox", {}, 2),
+    "webkit": ("webkit", {}, 2),
+}
+SIZES = (28, 80, 160)  # big text matters, as browsers draw large glyphs in another way
+
 THEMES = {
     "light": {"page": "#ffffff", "ink": "#1c2430", "palette": ""},
     "dark": {"page": "#10151d", "ink": "#e9ecf1", "palette": "font-palette: --dark;"},
@@ -42,24 +55,66 @@ THEMES = {
 def main():
     OUT.mkdir(exist_ok=True)
     with ProcessPoolExecutor() as pool:  # one process per browser
-        results = list(pool.map(check, ("chromium", "firefox", "webkit")))
+        results = list(pool.map(check, BROWSERS))
     sys.exit(0 if all(results) else 1)
 
 
 def check(name):
+    kind, options, scale = BROWSERS[name]
+    problems = []
     with sync_playwright() as playwright:
-        browser = getattr(playwright, name).launch()
+        browser = getattr(playwright, kind).launch(**options)
         for theme, colours in THEMES.items():
-            for size in (28, 80):
-                page = browser.new_page(viewport={"width": 1100, "height": 700})
+            for size in SIZES:
+                page = browser.new_page(
+                    viewport={"width": 1100, "height": 700}, device_scale_factor=scale
+                )
                 show(page, size, colours, name)
-                page.screenshot(path=OUT / f"{name}-{theme}-{size}.png", full_page=True)
+                file = OUT / f"{name}-{theme}-{size}.png"
+                page.screenshot(path=file, full_page=True)
+                box = page.locator("#fen").bounding_box()
+                wrong = wrong_squares(file, box, size, scale)
+                if wrong:
+                    problems.append(f"{theme} at {size}px is wrong on {len(wrong)} squares")
                 page.close()
         copied = copy_board(browser, name)
-        passed = copied == ITALIAN
-        print(f"{name:9} {browser.version:14} copy: {'ok' if passed else repr(copied)}")
+        if copied != ITALIAN:
+            problems.append(f"copying gives {copied!r}")
+        print(f"{name:13} {browser.version:14} {'; '.join(problems) or 'ok'}")
         browser.close()
-    return passed
+    return not problems
+
+
+def wrong_squares(file, box, size, scale):
+    """Squares that look empty and shouldn't, or the other way round.
+
+    Pieces are the only thing with near-white or near-black in the middle of a square.
+    """
+    picture = Image.open(file).convert("L")
+    square = 0.6 * size * scale
+    left = box["x"] * scale
+    top = (box["y"] + box["height"] / 2) * scale - 4 * square
+    rows = [re.sub(r"\d", lambda gap: " " * int(gap[0]), row) for row in RANKS]
+    wrong = []
+    for rank, row in enumerate(rows):
+        for file_, piece in enumerate(row):
+            x, y = left + file_ * square, top + rank * square
+            edges = (x + square / 4, y + square / 4, x + square * 3 / 4, y + square * 3 / 4)
+            middle = picture.crop([round(edge) for edge in edges])
+            found = piece_colour(list(middle.getdata()))
+            expected = " " if piece == " " else "white" if piece.isupper() else "black"
+            if found != expected:
+                wrong.append((rank, file_, expected, found))
+    return wrong
+
+
+def piece_colour(shades):
+    """Which colour fills most of these pixels, or a space if neither does."""
+    white = sum(shade > 245 for shade in shades) / len(shades)
+    black = sum(shade < 60 for shade in shades) / len(shades)
+    if max(white, black) < 0.15:
+        return " "
+    return "white" if white > black else "black"
 
 
 def show(page, size, colours, name):

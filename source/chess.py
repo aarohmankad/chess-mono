@@ -22,7 +22,8 @@ LAST = SIZE - 1
 
 SQUARE = icons.ICON_SIZE  # the board is eight of these across, so 4.8 em
 BOARD = SIZE * SQUARE
-FRAME = 40  # the line around the board where colour isn't supported
+GRID = 12  # the line inside each square's edge, where colour isn't supported
+BLEED = 24  # how far a square runs on under the next ones, so no seam shows between them
 
 WHITE_EDGE = 34  # how far a white piece's dark outline reaches past it
 BLACK_EDGE = 20  # and a black piece's light rim
@@ -92,21 +93,28 @@ def every_step(font):
 def draw(font, steps):
     """Everything is drawn from where the board starts.
 
-    Only the last glyph has a width, so they all start from the same place.
+    Only the last glyph has a width, so they all start from the same place. Each glyph paints its
+    own squares, and never relies on one glyph being on top of another: browsers that draw text on
+    the GPU can paint big glyphs after small ones, whatever order they were typed in.
     """
     bottom = font.middle - BOARD // 2
-    board = draw_board(font, bottom)
+    grid = font.put("board.grid", boxes(outline(0, 0, SQUARE, SQUARE)))
     pieces = {char: draw_piece(font, char) for char in PIECES}
+    squares = {}
 
     for step in steps:
         font.combine(step.live, [], font.width(step.glyph))
 
-        plain, layers = [], []
-        if step.is_first:
-            plain.append((board["frame"], 0, 0))
-            layers += [(board["light"], "light square"), (board["dark"], "dark square")]
+        y = bottom + (LAST - step.rank) * SQUARE
+        plain = [(grid, file * SQUARE, y) for file in range(step.before, step.after)]
+        layers = []
+        if step.char != "/":
+            place = (step.rank, step.before, step.after)
+            if place not in squares:
+                squares[place] = draw_squares(font, bottom, *place)
+            layers += squares[place]
         if step.char in PIECES:
-            x, y = step.before * SQUARE, bottom + (LAST - step.rank) * SQUARE
+            x = step.before * SQUARE
             piece = pieces[step.char]
             side = "white" if step.char.isupper() else "black"
             plain.append((piece["plain"], x, y))
@@ -119,27 +127,34 @@ def draw(font, steps):
             font.paint(step.draw, layers)
 
 
-def draw_board(font, bottom):
-    """The squares, and a frame that shows instead where colour isn't supported."""
-    top = bottom + BOARD
-    light = [(0, bottom, BOARD, top)]
-    dark = [
-        (file * SQUARE, top - (rank + 1) * SQUARE, (file + 1) * SQUARE, top - rank * SQUARE)
-        for rank in range(SIZE)
-        for file in range(SIZE)
-        if (rank + file) % 2
+def draw_squares(font, bottom, rank, start, end):
+    """Layers for some squares in a row: one strip, then the dark squares on top of it."""
+    top = bottom + (SIZE - rank) * SQUARE
+    low = top - SQUARE - (BLEED if rank < LAST else 0)
+
+    def strip(first, last):
+        bleed = BLEED if last == end < SIZE else 0
+        return (first * SQUARE, low, last * SQUARE + bleed, top)
+
+    name = f"board.r{rank}f{start}to{end}"
+    dark = [file for file in range(start, end) if (rank + file) % 2]
+    layers = []
+    if len(dark) < end - start:
+        layers.append((font.put(f"{name}.light", boxes([strip(start, end)])), "light square"))
+    if dark:
+        shape = boxes([strip(file, file + 1) for file in dark])
+        layers.append((font.put(f"{name}.dark", shape), "dark square"))
+    return layers
+
+
+def outline(left, bottom, right, top):
+    """Four thin boxes around the inside of a square."""
+    return [
+        (left, bottom, left + GRID, top),
+        (right - GRID, bottom, right, top),
+        (left + GRID, bottom, right - GRID, bottom + GRID),
+        (left + GRID, top - GRID, right - GRID, top),
     ]
-    frame = [
-        (0, bottom, FRAME, top),
-        (BOARD - FRAME, bottom, BOARD, top),
-        (FRAME, bottom, BOARD - FRAME, bottom + FRAME),
-        (FRAME, top - FRAME, BOARD - FRAME, top),
-    ]
-    return {
-        "light": font.put("board.light", boxes(light)),
-        "dark": font.put("board.dark", boxes(dark)),
-        "frame": font.put("board.frame", boxes(frame)),
-    }
 
 
 def boxes(corners):
