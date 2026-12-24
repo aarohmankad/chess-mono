@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- On the example page, a board selects and copies as one thing. The font itself hasn't changed.
+
 ## 1.0.1
 
 - Fix pieces going missing in Chrome and other browsers that draw text on the GPU.

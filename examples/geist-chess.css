@@ -11,4 +11,10 @@
   letter-spacing: normal;  /* anything else turns the font off */
 }
 
+/* Goes on an element with just the board in it. One click selects all of it. */
+.board {
+  -webkit-user-select: all;
+  user-select: all;
+}
+
 @media (prefers-color-scheme: dark) { .fen { font-palette: --dark; } }
