@@ -9,7 +9,7 @@ A font that draws a chess board when you type a [FEN](https://en.wikipedia.org/w
 
 Drawing a board takes no JavaScript. The logic is OpenType substitution rules and the drawing is a colour table, all inside the font file. The text underneath stays FEN, so you can still copy it, search it or paste it anywhere.
 
-The ordinary letters are Geist Mono's; the board, the pieces and the rules that draw them are new. It started from [Smart Fonts](https://github.com/blakecyze/smart-fonts) by Blake Cyze, and uses a cut-down version of its engine. It isn't an official Vercel font.
+The letters are Geist Mono. The build code is adapted from [Smart Fonts](https://github.com/blakecyze/smart-fonts) by Blake Cyze. The chess rules and pieces are original. It isn't an official Vercel font.
 
 ## Use
 
