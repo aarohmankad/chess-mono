@@ -58,6 +58,17 @@ There's a second palette for dark pages:
 @media (prefers-color-scheme: dark) { .fen { font-palette: --dark; } }
 ```
 
+You can set your own board colours too. Entry 0 is the light squares and 1 is the dark ones:
+
+```css
+@font-palette-values --walnut {
+  font-family: "Chess Mono FEN";
+  override-colors: 0 #f0d9b5, 1 #b0805a;
+}
+
+.fen { font-palette: --walnut; }
+```
+
 ### Selecting a board
 
 A board is still a row of characters, and nearly all its width belongs to the last one. So by default it's easy to select one character by accident. A font can't change that, but a page can. Put the board in an element of its own:
@@ -77,7 +88,7 @@ One click then selects the whole board, and copying gives the whole placement.
 
 Browsers ignore that inside a text box. For those, [select-board.js](select-board.js) is a small optional script that does the same for any `<textarea class="fen">`.
 
-[examples/index.html](examples/index.html) has all of this working, with a box to type in.
+**[See it live](https://aarohmankad.github.io/chess-mono/)**, or open [examples/index.html](examples/index.html), a plain page with all of this working, with a box to type in.
 
 ## What draws a board
 

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Mono</title>
+<meta name="description" content="A font that draws a chess board when you type a FEN string. No JavaScript, just a 33 KB font file.">
+<meta name="theme-color" content="#302e2b">
+<meta property="og:title" content="Chess Mono">
+<meta property="og:description" content="A font that draws a chess board when you type one.">
+<meta property="og:image" content="https://aarohmankad.github.io/chess-mono/images/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/knight.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/woff2/ChessMonoFEN.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="chess-mono.css">
+<style>
+/* The board's colours, set from CSS. Green is what the font has built in. */
+@font-palette-values --walnut { font-family: "Chess Mono FEN"; override-colors: 0 #f0d9b5, 1 #b0805a; }
+@font-palette-values --ocean { font-family: "Chess Mono FEN"; override-colors: 0 #e3ebf3, 1 #6c93b8; }
+@font-palette-values --rose { font-family: "Chess Mono FEN"; override-colors: 0 #fbe6e1, 1 #d9796c; }
+@font-palette-values --print { font-family: "Chess Mono FEN"; override-colors: 0 #ffffff, 1 #bdbbb6; }
+
+:root {
+  color-scheme: dark;
+  --coal: #302e2b; --deep: #262421; --line: #4a4743; --quiet: #bdbab4;
+  --cream: #ebecd0; --moss: #739552; --green: #81b64c; --white: #fff; --red: #ff8a78;
+}
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--coal); color: var(--white); font: 16px/1.6 "Chess Mono FEN", ui-monospace, monospace; overflow-x: clip; }
+a { color: inherit; text-underline-offset: 4px; }
+a:hover { color: var(--green); }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+.wrap { max-width: 1240px; margin: auto; padding-inline: max(5vw, 16px); }
+.band { padding-block: clamp(56px, 8vw, 112px); }
+h1 { font-size: clamp(40px, 5.6vw, 76px); font-weight: 400; line-height: 1.02; letter-spacing: -.055em; }
+h2 { font-size: clamp(28px, 3.6vw, 48px); font-weight: 400; line-height: 1.08; letter-spacing: -.045em; }
+h2 + p { margin-top: 16px; max-width: 62ch; }
+h3 { font-size: 16px; font-weight: 400; }
+
+header { display: flex; align-items: center; gap: 12px 28px; padding-block: 20px; }
+header .name { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 18px; text-decoration: none; white-space: nowrap; }
+header img { width: 34px; height: 34px; }
+header nav { display: flex; gap: 24px; }
+header nav a { text-decoration: none; padding-block: 10px; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 20px; border: 0; border-radius: 8px; background: #4a4743; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+.button:hover { background: #5a5752; color: #fff; }
+.button.main { background: var(--green); color: #1c2611; }
+.button.main:hover { background: #95c960; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: clamp(32px, 5vw, 80px); align-items: center; padding-block: clamp(20px, 3vw, 48px) clamp(56px, 7vw, 96px); }
+.hero .lead { margin-block: 24px 32px; font-size: 18px; color: var(--quiet); max-width: 40ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.stage { --size: min(600px, 90vw); container-type: inline-size; }
+#board { width: 100%; aspect-ratio: 1; font-size: calc(100cqw / 4.8); line-height: 4.8; white-space: nowrap; overflow: hidden; border-radius: 6px; }
+#board.text { padding: 20px; background: var(--deep); font-size: 9.4cqw; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; cursor: text; }
+.editor { margin-top: 12px; background: var(--deep); border-radius: 8px; }
+.editor:focus-within { outline: 3px solid var(--green); }
+#fen { display: block; width: 100%; height: 84px; padding: 14px 16px 0; border: 0; outline: 0; resize: none; background: none; color: #fff; font: 16px/1.5 "Chess Mono FEN", ui-monospace, monospace; font-feature-settings: "calt" 0; word-break: break-all; }
+.editor div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 4px 8px 8px 16px; }
+#note { font-size: 14px; color: var(--quiet); }
+#note.wrong { color: var(--red); }
+.small { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.small:hover { background: var(--line); }
+
+.colours { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 40px; padding: 0; border: 0; }
+.colours legend { padding: 0; margin-bottom: 10px; font-size: 14px; color: var(--quiet); }
+.colours label { position: relative; cursor: pointer; }
+.colours input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.colours span { display: block; width: 48px; height: 48px; border-radius: 6px; background: conic-gradient(var(--b) 25%, var(--a) 0 50%, var(--b) 0 75%, var(--a) 0); }
+.colours input:checked + span { outline: 3px solid #fff; outline-offset: 3px; }
+.colours input:focus-visible + span { outline: 3px solid var(--green); outline-offset: 3px; }
+
+.cream { background: var(--cream); color: var(--deep); color-scheme: light; }
+.cream a:hover { color: #45753c; }
+.read { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: clamp(32px, 6vw, 96px); align-items: center; }
+.read ul { margin-top: 28px; padding: 0; list-style: none; }
+.read li { padding-block: 14px; border-top: 1px solid #c5c7a4; }
+.read li b { font-weight: 400; background: var(--deep); color: #fff; padding: 2px 8px; border-radius: 4px; }
+#ranks { display: grid; gap: 4px; }
+.rank { display: grid; grid-template-columns: minmax(0, 1fr) 40px; align-items: center; gap: 12px; }
+.files { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.files i { display: grid; place-items: center; height: clamp(36px, 5vw, 58px); border-radius: 4px; font-style: normal; font-size: clamp(18px, 2.2vw, 28px); overflow: hidden; }
+.files .gap { border: 2px solid var(--moss); color: #45753c; }
+.files .up { background: #fff; }
+.files .low { background: var(--deep); color: #fff; }
+.rank output { font-size: 20px; }
+.rank.wrong output { background: #c32f1f; color: #fff; border-radius: 4px; text-align: center; }
+
+.games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 28px; margin-top: 48px; }
+.games article { container-type: inline-size; }
+.games .board { font-size: calc(100cqw / 4.8); line-height: 4.8; white-space: nowrap; overflow: hidden; border-radius: 4px; }
+.games h3 { margin-top: 16px; }
+.games p { margin-block: 6px 12px; font-size: 14px; color: var(--quiet); }
+.games .small { background: var(--line); }
+.games .small:hover { background: #5a5752; }
+.board { -webkit-user-select: all; user-select: all; }
+
+.moss { background: var(--moss); }
+.moss p.big { font-size: clamp(22px, 4.1vw, 56px); line-height: 1.3; letter-spacing: 0; color: #fff; }
+.moss .board { font-palette: --print; display: inline-block; line-height: 4.8; vertical-align: middle; white-space: nowrap; }
+
+.use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
+.use .actions { margin-top: 28px; }
+.code { background: var(--deep); border-radius: 8px; }
+.code div { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 0 20px; font-size: 14px; color: var(--quiet); }
+pre { padding: 8px 20px 20px; overflow-x: auto; font: 15px/1.65 "Chess Mono FEN", ui-monospace, monospace; font-feature-settings: "calt" 0; }
+dl { margin-top: 40px; }
+dl div { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: 16px; padding-block: 12px; border-top: 1px solid var(--line); }
+dt { color: var(--green); }
+dd { color: var(--quiet); }
+footer { padding-block: 32px 48px; background: var(--deep); font-size: 14px; color: var(--quiet); }
+footer p { max-width: 90ch; }
+
+@media (max-width: 960px) {
+  .hero, .read, .use { grid-template-columns: minmax(0, 1fr); }
+  .stage { max-width: 640px; }
+  .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  header nav a:not(:last-child) { display: none; }
+  .games { gap: 32px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="name" href="#top"><img src="icons/knight.svg" alt="">Chess Mono</a>
+    <nav>
+      <a href="#read">How it reads</a>
+      <a href="#games">Positions</a>
+      <a href="#use">Use it</a>
+      <a href="https://github.com/aarohmankad/chess-mono">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="hero" id="top">
+    <div>
+      <h1>This chess board is a line of text.</h1>
+      <p class="lead">Chess Mono is a font. Type a position in FEN, the standard notation, and the letters turn into the board.</p>
+      <div class="actions">
+        <a class="button main" href="fonts/woff2/ChessMonoFEN.woff2" download>Download WOFF2, 33 KB</a>
+        <a class="button" href="fonts/ttf/ChessMonoFEN.ttf" download>TTF</a>
+      </div>
+      <fieldset class="colours">
+        <legend>Board colours, changed with one line of CSS</legend>
+        <label><input type="radio" name="colour" value="normal" aria-label="Green" checked><span style="--a:#ebecd0;--b:#739552"></span></label>
+        <label><input type="radio" name="colour" value="--walnut" aria-label="Walnut"><span style="--a:#f0d9b5;--b:#b0805a"></span></label>
+        <label><input type="radio" name="colour" value="--ocean" aria-label="Ocean"><span style="--a:#e3ebf3;--b:#6c93b8"></span></label>
+        <label><input type="radio" name="colour" value="--rose" aria-label="Rose"><span style="--a:#fbe6e1;--b:#d9796c"></span></label>
+        <label><input type="radio" name="colour" value="--print" aria-label="Print"><span style="--a:#fff;--b:#bdbbb6"></span></label>
+      </fieldset>
+    </div>
+
+    <div class="stage">
+      <div id="board" class="board">r3r1k1/pp3pbp/1qp1b1p1/2B5/2BP4/Q1n2N2/P4PPP/3R1K1R</div>
+      <div class="editor">
+        <textarea id="fen" aria-label="The same text, to edit" spellcheck="false" autocapitalize="off" autocomplete="off">r3r1k1/pp3pbp/1qp1b1p1/2B5/2BP4/Q1n2N2/P4PPP/3R1K1R w - - 4 18</textarea>
+        <div>
+          <span id="note" role="status">The same text, as letters. Edit it.</span>
+          <span><button class="small" id="type" type="button">Watch it type</button><button class="small" id="copy" type="button">Copy FEN</button></span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<section class="cream band" id="read">
+  <div class="wrap read">
+    <div>
+      <h2>Eight ranks, eight files, or it stays text.</h2>
+      <p>The font reads the string from left to right and keeps count. It draws the board only when every rank adds up to eight. These rows show the position in the editor above.</p>
+      <ul>
+        <li><b>K</b> A capital is a white piece.</li>
+        <li><b>k</b> A small letter is a black piece.</li>
+        <li><b>3</b> A number is that many empty squares.</li>
+        <li><b>/</b> A slash starts the next rank.</li>
+      </ul>
+    </div>
+    <div id="ranks" aria-live="off"></div>
+  </div>
+</section>
+
+<section class="band" id="games">
+  <div class="wrap">
+    <h2>Four positions worth typing</h2>
+    <p style="color:var(--quiet)">Click a board to select it, then copy. You get the text back.</p>
+    <div class="games"></div>
+  </div>
+</section>
+
+<section class="moss band">
+  <div class="wrap">
+    <p class="big">It fits <span class="board">r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R</span> in a sentence.</p>
+  </div>
+</section>
+
+<section class="band" id="use">
+  <div class="wrap use">
+    <div>
+      <h2>Add the font, set the line height, done.</h2>
+      <p style="color:var(--quiet)">There's no script to load. The rules that read the position and the pieces themselves are all in the font file.</p>
+      <div class="actions">
+        <a class="button main" href="fonts/woff2/ChessMonoFEN.woff2" download>Download WOFF2</a>
+        <a class="button" href="https://github.com/aarohmankad/chess-mono">Read the docs</a>
+      </div>
+      <dl>
+        <div><dt>Copy</dt><dd>Copying, searching and screen readers all get the FEN, not a picture.</dd></div>
+        <div><dt>Legality</dt><dd>It checks the squares add up, not the rules of chess. Nine kings is fine.</dd></div>
+        <div><dt>Editing</dt><dd>You can't see the cursor inside a drawn board. Show the text beside it, as this page does.</dd></div>
+        <div><dt>Tested</dt><dd>Chromium, Firefox and WebKit. Not desktop apps yet.</dd></div>
+      </dl>
+    </div>
+    <div class="code">
+      <div><span>style.css</span><button class="small" id="copy-css" type="button">Copy CSS</button></div>
+<pre id="css">@font-face {
+  font-family: "Chess Mono FEN";
+  src: url("ChessMonoFEN.woff2") format("woff2");
+}
+
+.fen {
+  font-family: "Chess Mono FEN", monospace;
+  font-size: 40px;
+  line-height: 5.2;    /* boards are 4.8em tall */
+  white-space: nowrap; /* and one line long */
+}
+
+/* Your own board colours */
+@font-palette-values --walnut {
+  font-family: "Chess Mono FEN";
+  override-colors: 0 #f0d9b5, 1 #b0805a;
+}
+
+.fen { font-palette: --walnut; }</pre>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Made by <a href="https://github.com/aarohmankad">Aaroh Mankad</a>. The letters are <a href="https://github.com/vercel/geist-font">Geist Mono</a>, and the engine started from <a href="https://github.com/blakecyze/smart-fonts">Smart Fonts</a> by Blake Cyze. The pieces are original. Free under the <a href="https://github.com/aarohmankad/chess-mono/blob/main/LICENSE">SIL Open Font License</a>. Not affiliated with Vercel or Chess.com.</p>
+  </div>
+</footer>
+
+<script>
+{
+  // The font draws every board. This only runs the editor, the buttons and the row diagram.
+  const $ = (selector) => document.querySelector(selector);
+  const box = $("#fen"), board = $("#board"), note = $("#note");
+  const hint = note.textContent;
+  let typing = 0;
+
+  const GAMES = [
+    ["Byrne v Fischer, 1956", "Fischer, playing Black at 13, has just left his queen to be taken. He wins.", "r3r1k1/pp3pbp/1qp1b1p1/2B5/2BP4/Q1n2N2/P4PPP/3R1K1R w - - 4 18"],
+    ["The Immortal Game, 1851", "Anderssen has given up both rooks and his queen. It's checkmate anyway.", "r1bk3r/p2pBpNp/n4n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1 b - - 1 23"],
+    ["Morphy's Opera Game, 1858", "Mate with the last two pieces Morphy had out.", "1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17"],
+    ["Kasparov v Topalov, 1999", "Kasparov has just taken on d4 with a rook. Topalov's king is about to go for a walk.", "b2r3r/k4p1p/p2q1np1/NppP4/3R1Q2/P4PPB/1PP4P/1K2R3 b - - 0 24"],
+  ];
+
+  const files = (rank) => [...rank].reduce((sum, char) => sum + (Number(char) || 1), 0);
+
+  // What's stopping this from being a board, in words, or nothing.
+  function problem(placement) {
+    if (!placement) return "Type a position to see the board.";
+    const odd = placement.match(/[^pnbrqk1-8/]/i);
+    if (odd) return `“${odd[0]}” isn't a piece or a number from 1 to 8.`;
+    if (/\d\d/.test(placement)) return "Two numbers in a row. Add them together.";
+    const ranks = placement.split("/");
+    const wrong = ranks.findIndex((rank) => files(rank) !== 8);
+    if (wrong >= 0 && wrong < 8) return `Rank ${8 - wrong} has ${files(ranks[wrong])} of 8 files.`;
+    if (ranks.length !== 8) return `${ranks.length} of 8 ranks.`;
+  }
+
+  function cell(char) {
+    const item = document.createElement("i");
+    item.textContent = char;
+    item.className = /\d/.test(char) ? "gap" : char === char.toUpperCase() ? "up" : "low";
+    if (/[1-8]/.test(char)) item.style.gridColumn = `span ${char}`;
+    return item;
+  }
+
+  function drawRanks(placement) {
+    const ranks = placement.split("/").slice(0, 8);
+    while (ranks.length < 8) ranks.push("");
+    $("#ranks").replaceChildren(...ranks.map((rank) => {
+      const row = document.createElement("div"), cells = document.createElement("div"), sum = document.createElement("output");
+      row.className = files(rank) === 8 ? "rank" : "rank wrong";
+      cells.className = "files";
+      cells.append(...[...rank].slice(0, 12).map(cell));
+      if (!rank) cells.append(Object.assign(document.createElement("i"), { textContent: "" }));
+      sum.textContent = files(rank);
+      row.append(cells, sum);
+      return row;
+    }));
+  }
+
+  function show() {
+    const [placement] = box.value.trim().split(/\s+/);
+    const trouble = problem(placement);
+    board.textContent = placement;
+    board.classList.toggle("text", Boolean(trouble));
+    note.textContent = trouble || hint;
+    note.classList.toggle("wrong", Boolean(trouble) && !typing);
+    drawRanks(placement);
+  }
+
+  function stopTyping() {
+    clearInterval(typing);
+    typing = 0;
+  }
+
+  function load(text) {
+    stopTyping();
+    box.value = text;
+    show();
+  }
+
+  function typeOut() {
+    const text = problem(box.value.trim().split(/\s+/)[0]) ? GAMES[0][2] : box.value;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return load(text);
+    stopTyping();
+    let length = 0;
+    typing = setInterval(() => {
+      box.value = text.slice(0, ++length);
+      if (length === text.length) stopTyping();
+      show();
+    }, 55);
+  }
+
+  async function copy(button, text) {
+    const label = button.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Couldn't copy";
+    }
+    setTimeout(() => { button.textContent = label; }, 1500);
+  }
+
+  $(".games").append(...GAMES.map(([name, about, fen]) => {
+    const card = document.createElement("article");
+    const parts = ["div", "h3", "p", "button"].map((tag) => document.createElement(tag));
+    const [picture, title, text, button] = parts;
+    picture.className = "board";
+    picture.textContent = fen.split(" ")[0];
+    title.textContent = name;
+    text.textContent = about;
+    Object.assign(button, { className: "small", type: "button", textContent: "Open in editor" });
+    button.setAttribute("aria-label", `Open ${name} in the editor`);
+    button.addEventListener("click", () => { load(fen); $(".stage").scrollIntoView({ block: "center" }); });
+    card.append(...parts);
+    return card;
+  }));
+
+  box.addEventListener("input", () => { stopTyping(); show(); });
+  board.addEventListener("click", () => { if (board.classList.contains("text")) box.focus(); });
+  $("#type").addEventListener("click", typeOut);
+  $("#copy").addEventListener("click", (event) => copy(event.currentTarget, box.value));
+  $("#copy-css").addEventListener("click", (event) => copy(event.currentTarget, $("#css").textContent));
+  for (const choice of document.querySelectorAll("[name=colour]")) {
+    choice.addEventListener("change", () => { board.style.fontPalette = choice.value; });
+    if (choice.checked) board.style.fontPalette = choice.value;
+  }
+  show();
+}
+</script>
+</body>
+</html>

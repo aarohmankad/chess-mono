@@ -30,20 +30,20 @@ BLACK_EDGE = 20  # and a black piece's light rim
 
 PALETTES = [
     {  # for light pages
-        "light square": "#e6ebf3",
-        "dark square": "#93a3bd",
+        "light square": "#ebecd0",
+        "dark square": "#739552",
         "white": "#ffffff",
-        "white edge": "#1c2430",
-        "black": "#1c2430",
-        "black edge": "#f4f6fa",
+        "white edge": "#302e2b",
+        "black": "#302e2b",
+        "black edge": "#f7f7f2",
     },
-    {  # for dark pages
-        "light square": "#a3afc3",
-        "dark square": "#5b6880",
+    {  # for dark pages, a little dimmer
+        "light square": "#d9dbbc",
+        "dark square": "#66874a",
         "white": "#ffffff",
-        "white edge": "#10151d",
-        "black": "#10151d",
-        "black edge": "#dfe4ec",
+        "white edge": "#262421",
+        "black": "#262421",
+        "black edge": "#f0f0e6",
     },
 ]
 
