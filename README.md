@@ -13,7 +13,23 @@ The ordinary letters are Geist Mono's; the board, the pieces and the rules that 
 
 ## Use
 
-Download the [ttf](fonts/ttf/ChessMonoFEN.ttf) to install it, or the [woff2](fonts/woff2/ChessMonoFEN.woff2) for a website:
+With npm:
+
+```sh
+npm install chess-mono
+```
+
+```js
+import "chess-mono"; // the @font-face rules, for bundlers that handle CSS
+```
+
+Or without a bundler:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chess-mono@1/chess-mono.css">
+```
+
+You can also download the [ttf](fonts/ttf/ChessMonoFEN.ttf) to install it, or the [woff2](fonts/woff2/ChessMonoFEN.woff2) for a website:
 
 ```css
 @font-face {
