@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Mono PGN</title>
+<meta name="description" content="A font that plays through the moves of a chess game and draws the board. No JavaScript, just a 55 KB font file.">
+<meta name="theme-color" content="#302e2b">
+<meta property="og:title" content="Chess Mono PGN">
+<meta property="og:description" content="A font that plays through the moves of a chess game and draws the board.">
+<meta property="og:image" content="https://aarohmankad.github.io/chess-mono/images/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/knight.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/woff2/ChessMonoPGN.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="chess-mono.css">
+<style>
+:root {
+  color-scheme: dark;
+  --coal: #302e2b; --deep: #262421; --line: #4a4743; --quiet: #bdbab4; --dim: #9a968f;
+  --cream: #ebecd0; --moss: #739552; --green: #81b64c; --white: #fff; --red: #ff8a78;
+}
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+html { scroll-behavior: smooth; }
+/* The page is set in the same font as the boards. With calt off, moves in it stay as text. */
+body { background: var(--coal); color: var(--white); font: 16px/1.6 "Chess Mono PGN", ui-monospace, monospace; font-feature-settings: "calt" 0; overflow-x: clip; }
+.pgn { font-feature-settings: normal; letter-spacing: normal; line-height: 4.8; white-space: pre; overflow: hidden; }
+a { color: inherit; text-underline-offset: 4px; }
+a:hover { color: var(--green); }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+.wrap { max-width: 1240px; margin: auto; padding-inline: max(5vw, 16px); }
+.band { padding-block: clamp(56px, 8vw, 112px); }
+h1 { font-size: clamp(30px, 4.6vw, 52px); font-weight: 400; line-height: 1.02; letter-spacing: -.055em; text-wrap: balance; }
+h2 { font-size: clamp(28px, 3.6vw, 48px); font-weight: 400; line-height: 1.08; letter-spacing: -.045em; }
+h2 + p { margin-top: 16px; max-width: 62ch; }
+h3 { font-size: 16px; font-weight: 400; }
+
+header { display: flex; align-items: center; gap: 12px 28px; padding-block: 12px; }
+header .name { display: flex; align-items: center; gap: 10px; margin-right: auto; min-height: 44px; font-size: 18px; text-decoration: none; white-space: nowrap; }
+header img { width: 34px; height: 34px; }
+header nav { display: flex; gap: 24px; }
+header nav a { text-decoration: none; padding-block: 10px; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 20px; border: 0; border-radius: 8px; background: #4a4743; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+.button:hover, .button.lit { background: #5a5752; color: #fff; }
+.button.main { background: var(--green); color: #1c2611; }
+.button.main:hover { background: #95c960; }
+.button:disabled { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--dim); cursor: default; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.small { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.small:hover { background: var(--line); }
+
+.hero { display: grid; justify-items: center; gap: 24px; padding-block: 12px clamp(48px, 6vw, 80px); text-align: center; }
+.hero .lead { margin: 12px auto 18px; font-size: clamp(16px, 1.4vw, 18px); color: var(--quiet); max-width: 74ch; text-wrap: balance; }
+.hero .actions { justify-content: center; }
+
+/* The board gives up height so that it and its moves both fit in the window. Previous and Next
+   sit on the side of the board that does the same thing when you click it. */
+.stage { --taken: 474px; --list: 112px; display: grid; grid-template: "previous frame next" "moves moves moves" "row row row" / 1fr auto 1fr; align-items: center; gap: 12px 24px; width: 100%; scroll-margin-top: 12px; }
+.frame { position: relative; grid-area: frame; width: clamp(280px, 100svh - var(--taken), 640px); container-type: inline-size; }
+#board { background: var(--deep); width: 100%; aspect-ratio: 1; font-size: calc(100cqw / 4.8); border-radius: 6px; cursor: pointer; }
+/* Shown before there's a move to play. This one is the FEN font. */
+#start { position: absolute; inset: 0; background: var(--deep); font: calc(100cqw / 4.8)/4.8 "Chess Mono FEN", monospace; font-feature-settings: normal; white-space: nowrap; overflow: hidden; border-radius: 6px; }
+#previous { grid-area: previous; justify-self: end; }
+#next { grid-area: next; justify-self: start; }
+.moves { grid-area: moves; justify-self: center; width: 100%; max-width: 720px; background: var(--deep); border-radius: 8px; text-align: left; }
+.moves:focus-within:has(#own:focus) { outline: 3px solid var(--green); }
+#list, #own { display: block; width: 100%; height: var(--list); padding: 8px 12px; border: 0; border-radius: 8px; overflow-y: auto; font: inherit; line-height: 32px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* A border, not padding, so that lines scrolled past are cut off cleanly. */
+#list { position: relative; padding-block: 0; border-block: 8px solid transparent; overflow-wrap: anywhere; }
+#own { padding-inline: 16px; background: none; color: #fff; line-height: 24px; outline: 0; resize: none; }
+#own::placeholder { color: var(--dim); opacity: 1; }
+#list button { height: 32px; padding: 0 5px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; font-feature-settings: inherit; line-height: 24px; cursor: pointer; }
+#list button:hover { background: var(--line); }
+#list button:focus-visible { outline-offset: -3px; }
+#list .pair { white-space: nowrap; }
+#list .later { color: var(--dim); }
+#list .now { background: var(--green); color: #1c2611; }
+#list .now:focus-visible { outline-color: #fff; }
+#list .over { color: var(--dim); }
+#list .wrong { color: var(--red); }
+#note { padding: 0 16px 10px; font-size: 14px; line-height: 1.4; color: var(--quiet); }
+#note:empty { display: none; }
+#note.wrong { color: var(--red); }
+.row { grid-area: row; justify-self: center; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 720px; margin-top: -4px; }
+#position { padding-left: 16px; font-size: 14px; line-height: 1.3; text-align: left; text-wrap: balance; }
+.tools { display: flex; flex: none; }
+[hidden] { display: none !important; }
+
+.cream { background: var(--cream); color: var(--deep); color-scheme: light; }
+.cream a:hover { color: #45753c; }
+.how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: clamp(32px, 6vw, 96px); align-items: center; }
+.how ol { margin-top: 28px; padding: 0; list-style: none; }
+.how li { padding-block: 14px; border-top: 1px solid #c5c7a4; }
+.walk { container-type: inline-size; }
+.walk > div { position: relative; }
+.walk .pgn { font-size: calc(100cqw / 4.8); border-radius: 6px; }
+.walk i { position: absolute; left: calc(var(--x) * 12.5%); top: calc(var(--y) * 12.5%); display: grid; place-items: center; width: 12.5%; height: 12.5%; border: 3px solid var(--deep); font-style: normal; font-size: 5cqw; line-height: 1; }
+.walk .found { background: none; border-color: #fff; outline: 3px solid var(--deep); }
+.walk figcaption { margin-top: 16px; }
+
+.moss { background: var(--moss); color: #fff; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 28px; margin: 40px 0 0; padding: 0; list-style: none; }
+.steps li, .games article { container-type: inline-size; }
+.steps .pgn, .games .pgn { font-size: calc(100cqw / 4.8); border-radius: 4px; }
+.steps p { margin-top: 12px; color: #16200c; }
+
+.games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 28px; margin-top: 48px; }
+.games h3 { margin-top: 16px; }
+.games p { margin-block: 6px 12px; font-size: 14px; color: var(--quiet); }
+.games .small { background: var(--line); }
+.games .small:hover { background: #5a5752; }
+.board { -webkit-user-select: all; user-select: all; }
+
+.use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
+.use .actions { margin-top: 28px; }
+.use .quiet { color: var(--quiet); }
+.code { background: var(--deep); border-radius: 8px; }
+.code + .code { margin-top: 20px; }
+.code div { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 6px 8px 0 20px; font-size: 14px; color: var(--quiet); }
+.code + p { margin-block: 32px 16px; color: var(--quiet); }
+pre { padding: 8px 20px 20px; overflow-x: auto; font: 15px/1.65 "Chess Mono PGN", ui-monospace, monospace; font-feature-settings: "calt" 0; }
+dl { margin-top: 40px; }
+dl div { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: 16px; padding-block: 12px; border-top: 1px solid var(--line); }
+dt { color: var(--green); }
+dd { color: var(--quiet); }
+footer { padding-block: 32px 48px; background: var(--deep); font-size: 14px; color: var(--quiet); }
+footer p { max-width: 90ch; }
+
+@media (max-height: 900px) and (min-width: 961px) {
+  header { padding-block: 6px; }
+  .hero { gap: 16px; padding-top: 6px; }
+  .hero .lead { margin-block: 8px 12px; }
+  .stage { --taken: 412px; --list: 80px; }
+  .moves:has(#note:not(:empty)) { --list: 48px; }
+  .moves #own { height: 56px; padding-block: 4px; }
+}
+@media (max-width: 960px) {
+  .stage { --taken: 520px; --list: 96px; grid-template: "frame frame frame" "moves moves moves" "previous position next" "tools tools tools" / auto 1fr auto; gap: 12px 8px; max-width: 720px; }
+  .frame { justify-self: center; width: min(100%, clamp(280px, 100svh - var(--taken), 640px)); }
+  .row { display: contents; }
+  .stage .button { padding-inline: 14px; font-size: 14px; }
+  #position { grid-area: position; padding: 0; text-align: center; }
+  .tools { grid-area: tools; justify-self: center; flex-wrap: wrap; justify-content: center; }
+  .how, .use { grid-template-columns: minmax(0, 1fr); }
+  .steps, .games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .hero { gap: 18px; padding-top: 4px; }
+  .hero .lead { margin-block: 10px 14px; line-height: 1.45; }
+  .stage { --taken: 493px; gap: 8px; }
+  header nav a:not(.keep) { display: none; }
+  .tools .small { padding-inline: 8px; }
+  .steps, .games { gap: 32px 16px; }
+}
+/* Fingers need bigger moves to aim at. */
+@media (pointer: coarse), (max-width: 600px) {
+  #list { border-block-width: 4px; line-height: 44px; }
+  #list button { min-width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="name" href="#top"><img src="icons/knight.svg" alt="">Chess Mono PGN</a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#games">Games</a>
+      <a href="#use">Use it</a>
+      <a class="keep" href="index.html">FEN font</a>
+      <a href="https://github.com/aarohmankad/chess-mono">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="hero" id="top">
+    <div>
+      <h1>This chess board is a list of moves.</h1>
+      <p class="lead">Chess Mono PGN is a font that plays the game in your text. Click the right half of the board for the next move, or the left half to go back.</p>
+      <div class="actions">
+        <a class="button main" href="fonts/woff2/ChessMonoPGN.woff2" download>Download WOFF2, 55 KB</a>
+        <a class="button" href="fonts/ttf/ChessMonoPGN.ttf" download>TTF</a>
+      </div>
+    </div>
+
+    <div class="stage">
+      <button class="button" id="previous" type="button">← Previous</button>
+      <div class="frame">
+        <div id="board" class="pgn" data-step data-move="47" aria-label="The game in the moves below">1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Be3 Bg7 5. Qd2 c6 6. f3 b5 7. Nge2 Nbd7 8. Bh6 Bxh6 9. Qxh6 Bb7 10. a3 e5 11. O-O-O Qe7 12. Kb1 a6 13. Nc1 O-O-O 14. Nb3 exd4 15. Rxd4 c5 16. Rd1 Nb6 17. g3 Kb8 18. Na5 Ba8 19. Bh3 d5 20. Qf4+ Ka7 21. Rhe1 d4 22. Nd5 Nbxd5 23. exd5 Qd6 24. Rxd4 cxd4 25. Re7+ Kb6 26. Qxd4+ Kxa5 27. b4+ Ka4 28. Qc3 Qxd5 29. Ra7 Bb7 30. Rxb7 Qc4 31. Qxf6 Kxa3 32. Qxa6+ Kxb4 33. c3+ Kxc3 34. Qa1+ Kd2 35. Qb2+ Kd1 36. Bf1 Rd2 37. Rd7 Rxd7 38. Bxc4 bxc4 39. Qxh8 Rd3 40. Qa8 c3 41. Qa4+ Ke1 42. f4 f5 43. Kc1 Rd2 44. Qa7 1-0</div>
+        <div id="start" aria-hidden="true" hidden>rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR</div>
+      </div>
+      <button class="button" id="next" type="button">Next →</button>
+      <div class="moves">
+        <div id="list" role="group" aria-label="Moves"></div>
+        <textarea id="own" aria-label="Your game" aria-describedby="note" placeholder="1. e4 e5 2. Nf3" spellcheck="false" autocapitalize="off" autocomplete="off" hidden></textarea>
+        <p id="note" role="status"></p>
+      </div>
+      <div class="row">
+        <p id="position"></p>
+        <div class="tools">
+          <button class="small" id="play" type="button">Play it</button>
+          <button class="small" id="edit" type="button">Use your own game</button>
+          <button class="small" id="copy" type="button">Copy PGN</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<section class="cream band" id="how">
+  <div class="wrap how">
+    <div>
+      <h2>How a font can play chess</h2>
+      <p>A font can hold rules that swap one letter shape for another, depending on what's around it. This one has enough of them to follow a game. It plays the game in a single pass along the line, and works out each move from the ones before it.</p>
+      <ol>
+        <li>It reads the text and works out which characters are moves.</li>
+        <li>After each move it adds a row of blank shapes, which it uses as working space. You never see them, and they don't get copied.</li>
+        <li>It keeps a list of what was put where, so it can look back and find what's on any square now.</li>
+        <li>It finds the piece that can make the move, and checks that the move doesn't leave the king in check.</li>
+        <li>Then it draws the board after the last legal move.</li>
+      </ol>
+    </div>
+    <figure class="walk">
+      <div>
+        <div class="pgn" role="img" aria-label="The board after 1. e4 e5 2. Nf3 Nc6">1. e4 e5 2. Nf3 Nc6</div>
+        <i aria-hidden="true" style="--x:1;--y:3">b5</i><i aria-hidden="true" style="--x:2;--y:4">1</i><i aria-hidden="true" style="--x:3;--y:5">2</i><i aria-hidden="true" style="--x:4;--y:6">3</i><i aria-hidden="true" class="found" style="--x:5;--y:7"></i>
+      </div>
+      <figcaption>The next move is 3. Bb5. To find that bishop, the font starts on b5 and walks outwards until it bumps into something. This way, it passes three empty squares and gets to the bishop on f1.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="moss band">
+  <div class="wrap">
+    <h2>Add a move and the board changes.</h2>
+    <ol class="steps">
+      <li><div class="pgn board">1. e4</div><p aria-hidden="true">1. e4</p></li>
+      <li><div class="pgn board">1. e4 e5</div><p aria-hidden="true">1. e4 e5</p></li>
+      <li><div class="pgn board">1. e4 e5 2. Nf3</div><p aria-hidden="true">1. e4 e5 2. Nf3</p></li>
+      <li><div class="pgn board">1. e4 e5 2. Nf3 Nc6</div><p aria-hidden="true">1. e4 e5 2. Nf3 Nc6</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="games">
+  <div class="wrap">
+    <h2>Four games to step through</h2>
+    <p style="color:var(--quiet)">Each board is the text of the whole game. Click one to select it, then copy, and you get the moves back.</p>
+    <div class="games">
+      <article>
+        <div class="pgn board">1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Be3 Bg7 5. Qd2 c6 6. f3 b5 7. Nge2 Nbd7 8. Bh6 Bxh6 9. Qxh6 Bb7 10. a3 e5 11. O-O-O Qe7 12. Kb1 a6 13. Nc1 O-O-O 14. Nb3 exd4 15. Rxd4 c5 16. Rd1 Nb6 17. g3 Kb8 18. Na5 Ba8 19. Bh3 d5 20. Qf4+ Ka7 21. Rhe1 d4 22. Nd5 Nbxd5 23. exd5 Qd6 24. Rxd4 cxd4 25. Re7+ Kb6 26. Qxd4+ Kxa5 27. b4+ Ka4 28. Qc3 Qxd5 29. Ra7 Bb7 30. Rxb7 Qc4 31. Qxf6 Kxa3 32. Qxa6+ Kxb4 33. c3+ Kxc3 34. Qa1+ Kd2 35. Qb2+ Kd1 36. Bf1 Rd2 37. Rd7 Rxd7 38. Bxc4 bxc4 39. Qxh8 Rd3 40. Qa8 c3 41. Qa4+ Ke1 42. f4 f5 43. Kc1 Rd2 44. Qa7 1-0</div>
+        <h3>Kasparov v Topalov, 1999</h3>
+        <p>Kasparov gives up a rook on move 24 and chases the king across the board.</p>
+      </article>
+      <article>
+        <div class="pgn board">1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8#</div>
+        <h3>Morphy's Opera Game, 1858</h3>
+        <p>Mate on move 17, after Morphy gives up his queen.</p>
+      </article>
+      <article>
+        <div class="pgn board">1. Nf3 Nf6 2. c4 g6 3. Nc3 Bg7 4. d4 O-O 5. Bf4 d5 6. Qb3 dxc4 7. Qxc4 c6 8. e4 Nbd7 9. Rd1 Nb6 10. Qc5 Bg4 11. Bg5 Na4 12. Qa3 Nxc3 13. bxc3 Nxe4 14. Bxe7 Qb6 15. Bc4 Nxc3 16. Bc5 Rfe8+ 17. Kf1 Be6</div>
+        <h3>Byrne v Fischer, 1956</h3>
+        <p>The first 17 moves, up to where Fischer gives up his queen.</p>
+      </article>
+      <article>
+        <div class="pgn board">1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#</div>
+        <h3>Scholar's mate</h3>
+        <p>White gives checkmate on move 4.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="use" style="padding-top:0">
+  <div class="wrap use">
+    <div>
+      <h2>Add the font and put a game in it.</h2>
+      <p class="quiet">Drawing the board takes no JavaScript. The rules of chess and the pieces are all in the font file. If you only have positions, not games, use <a href="index.html">the FEN font</a>.</p>
+      <div class="actions">
+        <a class="button main" href="fonts/woff2/ChessMonoPGN.woff2" download>Download WOFF2</a>
+        <a class="button" href="https://github.com/aarohmankad/chess-mono#the-pgn-font">Read the docs</a>
+      </div>
+      <dl>
+        <div><dt>Legality</dt><dd>It's strict. A move has to be legal and fit exactly one piece. Captures need their x and promotions their =. Anything after the last legal move stays as text.</dd></div>
+        <div><dt>Not checked</dt><dd>Move numbers, and whether + and # are true.</dd></div>
+        <div><dt>One line</dt><dd>A line break ends the game, and tags like [White "Kasparov"] show as text. The box on this page takes both out for you.</dd></div>
+        <div><dt>Start</dt><dd>A game has to start with 1. and a move by White. Games from a set-up position don't work.</dd></div>
+        <div><dt>Length</dt><dd>WebKit, which Safari uses, stops at about 10,000 characters and Firefox at about 32,000. Real games are nearly all shorter, but long comments count too.</dd></div>
+        <div><dt>Speed</dt><dd>The whole game is played again each time the text changes. For 80 half-moves on an Apple silicon Mac, that takes about 10 ms in Chromium and Firefox, and 36 ms in WebKit.</dd></div>
+        <div><dt>Safari</dt><dd>It leaves as much room as the plain text would need, so give the element a width.</dd></div>
+        <div><dt>Tested</dt><dd>Chromium, Firefox and WebKit.</dd></div>
+      </dl>
+    </div>
+    <div>
+      <div class="code">
+        <div><span>style.css</span><button class="small" data-copy="css" type="button">Copy CSS</button></div>
+<pre id="css" tabindex="0">@font-face {
+  font-family: "Chess Mono PGN";
+  src: url("ChessMonoPGN.woff2") format("woff2");
+}
+
+.pgn {
+  font-family: "Chess Mono PGN", monospace;
+  font-size: 40px;
+  width: 4.8em;        /* boards are 4.8em wide */
+  line-height: 5.2;    /* and 4.8em tall */
+  white-space: pre;    /* keep the game on one line */
+  letter-spacing: normal;
+  overflow: hidden;    /* Safari leaves extra room */
+}</pre>
+      </div>
+      <div class="code">
+        <div><span>page.html</span><button class="small" data-copy="html" type="button">Copy HTML</button></div>
+<pre id="html" tabindex="0">&lt;div class="pgn"&gt;1. e4 e5 2. Nf3&lt;/div&gt;</pre>
+      </div>
+      <p>Clicking through a game does need JavaScript, because a font can't tell where you click. This page uses a small script for that. It needs the FEN font too, to draw the starting position:</p>
+      <div class="code">
+        <div><span>page.html</span><button class="small" data-copy="step" type="button">Copy HTML</button></div>
+<pre id="step" tabindex="0">&lt;div class="pgn" data-step&gt;1. e4 e5 2. Nf3&lt;/div&gt;
+&lt;script src="<a href="step-game.js">step-game.js</a>"&gt;&lt;/script&gt;</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Made by <a href="https://github.com/aarohmankad">Aaroh Mankad</a>. The letters are <a href="https://github.com/vercel/geist-font">Geist Mono</a>. The build code is adapted from <a href="https://github.com/blakecyze/smart-fonts">Smart Fonts</a> by Blake Cyze. The chess rules and pieces are original. Free under the <a href="https://github.com/aarohmankad/chess-mono/blob/main/LICENSE">SIL Open Font License</a>. Not affiliated with Vercel or Chess.com.</p>
+  </div>
+</footer>
+
+<script src="step-game.js"></script>
+<script>
+{
+  // The font plays the games and draws every board. step-game.js gives it more or
+  // less of the text. This runs the move list and the buttons, and says why a game stopped.
+  const $ = (selector) => document.querySelector(selector);
+  const board = $("#board"), list = $("#list"), own = $("#own"), note = $("#note");
+  const game = StepGame.for(board);
+  const PACE = 900; // milliseconds a move
+  const HINT = "Paste a game, or type one that starts with 1. and a move by White.";
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let whole = ""; // the game, with whatever comes after the last move that works
+  let rest = {}; // what comes after it
+  let parts = []; // the pieces of the move list, each with the move it belongs to
+  let timer = 0;
+
+  // Checking moves. The font does this too, but it can't say what was wrong with one.
+
+  const MOVE = /([NBRQK])([a-h])?([1-8])?(x)?([a-h])([1-8])|([a-h])(?:(x)([a-h]))?([1-8])(?:=([NBRQ]))?|[O0]-[O0](-[O0])?/y;
+  const STRAIGHT = [[1, 0], [-1, 0], [0, 1], [0, -1]], DIAGONAL = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const WAYS = { R: STRAIGHT, B: DIAGONAL, Q: [...STRAIGHT, ...DIAGONAL], K: [...STRAIGHT, ...DIAGONAL],
+    N: [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]] };
+  const inside = (file, rank) => file >= 0 && file < 8 && rank >= 0 && rank < 8;
+
+  // Squares count from a1 to h1, then a2. White's pieces are capitals.
+  function opening() {
+    const squares = [..."RNBQKBNR", ..."PPPPPPPP", ..." ".repeat(32), ..."pppppppp", ..."rnbqkbnr"];
+    return { squares, white: true, moved: new Set(), passed: -1 };
+  }
+
+  function reaches(squares, from, to) {
+    const piece = squares[from], kind = piece.toUpperCase();
+    const across = (to % 8) - (from % 8), up = (to >> 3) - (from >> 3);
+    if (kind === "P") return Math.abs(across) === 1 && up === (piece === "P" ? 1 : -1);
+    return (WAYS[kind] || []).some(([x, y]) => {
+      let file = (from % 8) + x, rank = (from >> 3) + y;
+      while (inside(file, rank)) {
+        const square = rank * 8 + file;
+        if (square === to) return true;
+        if (squares[square] !== " " || kind === "N" || kind === "K") return false;
+        file += x;
+        rank += y;
+      }
+      return false;
+    });
+  }
+
+  const isWhite = (piece) => piece !== " " && piece === piece.toUpperCase();
+  const attacked = (squares, square, byWhite) =>
+    squares.some((piece, from) => piece !== " " && isWhite(piece) === byWhite && reaches(squares, from, square));
+
+  function moved(position, from, to, becomes) {
+    const squares = [...position.squares], piece = squares[from], pawn = piece.toUpperCase() === "P";
+    if (pawn && to === position.passed) squares[to + (position.white ? -8 : 8)] = " ";
+    squares[to] = becomes || piece;
+    squares[from] = " ";
+    return { squares, white: !position.white, moved: new Set([...position.moved, from, to]),
+      passed: pawn && Math.abs(to - from) === 16 ? (from + to) / 2 : -1 };
+  }
+
+  function castled(position, long) {
+    const home = position.white ? 0 : 56, king = home + 4, rook = home + (long ? 0 : 7), step = long ? -1 : 1;
+    const { squares } = position;
+    if (position.moved.has(king) || position.moved.has(rook)) return;
+    for (let square = king + step; square !== rook; square += step) if (squares[square] !== " ") return;
+    for (const square of [king, king + step, king + 2 * step]) if (attacked(squares, square, !position.white)) return;
+    const next = moved(position, king, king + 2 * step);
+    next.squares[king + step] = next.squares[rook];
+    next.squares[rook] = " ";
+    next.moved.add(rook);
+    return next;
+  }
+
+  // Every position a move could lead to. The font wants exactly one.
+  function outcomes(position, match) {
+    const { squares, white, passed } = position;
+    const [text, kind, fromFile, fromRank, takes, toFile, toRank, pawnFile, pawnTakes, pawnTo, pawnRank, promotes, long] = match;
+    if (/^[O0]/.test(text)) return [castled(position, Boolean(long))].filter(Boolean);
+    const file = (letter) => "abcdefgh".indexOf(letter), own = (letter) => white ? letter : letter.toLowerCase();
+    const to = kind ? (toRank - 1) * 8 + file(toFile) : (pawnRank - 1) * 8 + file(pawnTo || pawnFile);
+    const capture = Boolean(takes || pawnTakes);
+    if (!kind && (pawnRank === (white ? "8" : "1")) !== Boolean(promotes)) return [];
+    if (capture ? !(squares[to] !== " " && isWhite(squares[to]) !== white) && (kind || to !== passed) : squares[to] !== " ") return [];
+    const starts = squares.flatMap((piece, from) => {
+      if (piece !== own(kind || "P")) return [];
+      if (kind) {
+        if ((fromFile && from % 8 !== file(fromFile)) || (fromRank && from >> 3 !== fromRank - 1)) return [];
+        return reaches(squares, from, to) ? [from] : [];
+      }
+      if (from % 8 !== file(pawnFile)) return [];
+      if (capture) return reaches(squares, from, to) ? [from] : [];
+      const ahead = (to - from) * (white ? 1 : -1);
+      const twice = ahead === 16 && from >> 3 === (white ? 1 : 6) && squares[(from + to) / 2] === " ";
+      return ahead === 8 || twice ? [from] : [];
+    });
+    return starts.map((from) => moved(position, from, to, promotes && own(promotes)))
+      .filter((next) => !attacked(next.squares, next.squares.indexOf(own("K")), !white));
+  }
+
+  // Where a comment or a variation ends, or -1. Variations can go three deep.
+  function bracketEnd(text, start) {
+    if (text[start] === "{") return text.indexOf("}", start) + 1 || -1;
+    let depth = 0;
+    for (let index = start; index < text.length; index++) {
+      if (text[index] === "{") {
+        index = text.indexOf("}", index);
+        if (index < 0) return -1;
+      } else if (text[index] === "(" && ++depth > 3) return -1;
+      else if (text[index] === ")" && !--depth) return index + 1;
+    }
+    return -1;
+  }
+
+  // How much of the text is a legal game, and what's wrong with the rest, if anything is.
+  function read(text) {
+    if (!text) return { end: 0, count: 0 };
+    if (!text.startsWith("1.")) return { end: 0, count: 0, text: "A game has to start with 1. and a move by White.", mistake: text !== "1" };
+    let position = opening(), index = 1, end = 0, count = 0, last = "";
+    const skip = /\s*\.+|\s+(?:\d+\.+|\$\d+)?|\$\d+|(?<=[})])\d+\.+/y;
+    const name = (san) => `${(count >> 1) + 1}${count % 2 ? "..." : "."} ${san}`;
+    const stop = (why, mistake = true) => ({ end, count, mistake,
+      text: `${why} ${count ? `The font stopped after ${last}.` : "The font needs a legal first move to draw a board."}` });
+    while (index < text.length) {
+      skip.lastIndex = index;
+      const gap = skip.exec(text);
+      if (gap) { index += gap[0].length; continue; }
+      if (/[{(]/.test(text[index])) {
+        const close = bracketEnd(text, index);
+        if (close < 0) return stop(text[index] === "{" ? "A comment isn't closed." : "A variation isn't closed, or goes more than three deep.", false);
+        index = close;
+        continue;
+      }
+      const [word] = /^[^\s{}()]*/.exec(text.slice(index));
+      const result = /^(1-0|0-1|1\/2-1\/2|\*)$/.test(word);
+      if (result) {
+        const more = text.slice(index + word.length).trim();
+        return /\d\.|\d-\d/.test(more) && !/^[{(]/.test(more) ? { end, count, text: `The font stopped at the result, ${word}, so it only plays the first game.` } : { end, count };
+      }
+      MOVE.lastIndex = index;
+      const match = MOVE.exec(text);
+      const marks = match && /^[+#]?[!?]*/.exec(text.slice(index + match[0].length))[0];
+      const whole = match && match[0] + marks;
+      const atEnd = index + word.length === text.length;
+      if (!word) return stop(`There's a stray “${text[index]}” after the moves.`);
+      if (!match || (!marks && whole.length < word.length && /[\w=+#-]/.test(word[whole.length]))) {
+        const partial = atEnd && /^(\d+|[NBRQK][a-h]?[1-8]?x?[a-h]?|[a-h]x?[a-h]?|[a-h](x[a-h])?[18]=|[O0](-|-[O0]-)?|1\/2?-?1?\/?2?|[01]-)$/.test(word);
+        return stop(partial ? `“${word}” isn't a whole move yet.` : `“${word}” isn't a move the font can read.`, !partial);
+      }
+      const next = outcomes(position, match);
+      if (next.length !== 1) return stop(...because(position, match, name(whole), next.length, atEnd));
+      position = next[0];
+      last = name(whole);
+      index += whole.length;
+      end = index;
+      count++;
+      if (whole.length < word.length) return stop(`“${word.slice(whole.length)}” isn't part of a move.`);
+    }
+    return { end, count, text: count ? "" : "Now type a move by White.", mistake: false };
+  }
+
+  function because(position, match, name, choices, atEnd) {
+    if (choices) return [`${name} can't be played, because more than one piece could make that move.`];
+    const [san, kind, , , takes, , , pawnFile, pawnTakes, pawnTo, rank, promotes] = match;
+    if (!kind && pawnFile && !promotes && rank === (position.white ? "8" : "1")) {
+      const queen = san + "=Q";
+      MOVE.lastIndex = 0;
+      if (outcomes(position, MOVE.exec(queen)).length === 1) return [`${name} can't be played, because it has to say what the pawn becomes, like ${queen}.`, !atEnd];
+    }
+    if (kind && !takes) {
+      const capture = san.slice(0, -2) + "x" + san.slice(-2);
+      MOVE.lastIndex = 0;
+      if (outcomes(position, MOVE.exec(capture)).length === 1) return [`${name} can't be played, because it takes a piece and needs an x: ${capture}.`];
+    }
+    return [`${name} can't be played here.`];
+  }
+
+  // PGN files have tags and line breaks, which the font can't read.
+  function clean(text) {
+    return text.replace(/^\s*\[\w+\s+".*"\]\s*$/gm, "").replace(/\s+/g, " ").trim();
+  }
+
+  // Loading and showing a game
+
+  function load(text, move) {
+    stop();
+    whole = clean(text);
+    const setup = /^\s*\[(FEN|SetUp)\s+"(?!0")/m.test(text);
+    const found = setup ? { end: 0, count: 0, text: "This game starts from a set-up position. The font can only play games from the usual start.", mistake: true } : read(whole);
+    const editing = !own.hidden;
+    game.load(whole.slice(0, found.end));
+    game.move = Math.min(move ?? Infinity, game.moves.length);
+    note.textContent = found.text || (editing ? HINT : "");
+    note.classList.toggle("wrong", Boolean(found.mistake));
+    rest = { text: whole.slice(found.end), wrong: found.mistake };
+    $("#start").hidden = game.moves.length > 0;
+    drawList();
+    show();
+  }
+
+  function drawList() {
+    parts = [];
+    const add = (tag, text, move, home = list) => {
+      if (!text) return;
+      const part = document.createElement(tag);
+      part.textContent = text;
+      if (tag === "button") Object.assign(part, { type: "button", tabIndex: -1 });
+      parts.push({ part, move });
+      home.append(part);
+    };
+    let from = 0;
+    list.replaceChildren();
+    game.moves.forEach(({ start, end }, index) => {
+      // A move and its number stay on the same line.
+      const before = whole.slice(from, start), number = before.search(/\d+\.+\s*$/);
+      const pair = document.createElement("span");
+      pair.className = "pair";
+      add("span", number < 0 ? before : before.slice(0, number), index + 1);
+      list.append(pair);
+      add("span", number < 0 ? "" : before.slice(number), index + 1, pair);
+      add("button", whole.slice(start, end), index + 1, pair);
+      from = end;
+    });
+    if (!rest.text) return;
+    const after = document.createElement("span");
+    after.textContent = rest.text;
+    after.className = rest.wrong ? "wrong" : "over";
+    list.append(after);
+  }
+
+  function show() {
+    const { move, moves } = game, now = moves[move - 1];
+    const label = now ? `${now.number}${now.side === "white" ? "." : "..."} ${now.san}` : "Starting position";
+    $("#position").textContent = moves.length ? `${label}, move ${move} of ${moves.length}` : label;
+    $("#previous").disabled = move === 0;
+    $("#next").disabled = move === moves.length;
+    $("#play").disabled = !moves.length;
+    let current;
+    for (const { part, move: its } of parts) {
+      part.classList.toggle("later", its > move);
+      if (part.tagName !== "BUTTON") continue;
+      part.classList.toggle("now", its === move);
+      part.tabIndex = its === (move || 1) ? 0 : -1;
+      if (its === move) part.setAttribute("aria-current", "true"); else part.removeAttribute("aria-current");
+      if (its === move) current = part;
+    }
+    // Only the list scrolls. scrollIntoView would move the page too.
+    // Whole lines, with the current one in the middle, or on top if there's only room for two.
+    const line = parseFloat(getComputedStyle(list).lineHeight);
+    const above = Math.floor((Math.round(list.clientHeight / line) - 1) / 2);
+    list.scrollTop = current ? (Math.round(current.offsetTop / line) - above) * line : 0;
+  }
+
+  // The buttons
+
+  function stop() {
+    clearInterval(timer);
+    timer = 0;
+    $("#play").textContent = calm.matches ? "Go to the end" : "Play it";
+  }
+
+  function play() {
+    if (timer) return stop();
+    edit(false);
+    if (calm.matches) { game.move = game.moves.length; return; }
+    if (game.move === game.moves.length) game.move = 0;
+    $("#play").textContent = "Stop";
+    timer = setInterval(() => {
+      game.next();
+      if (game.move === game.moves.length) stop();
+    }, PACE);
+  }
+
+  function edit(on) {
+    if (on === !own.hidden) return;
+    own.hidden = !on;
+    list.hidden = on;
+    $("#edit").textContent = on ? "Show the moves" : "Use your own game";
+    if (on) {
+      stop();
+      own.value = whole;
+      if (!note.textContent) note.textContent = HINT;
+      own.focus({ preventScroll: true });
+      own.select();
+    } else {
+      if (note.textContent === HINT) note.textContent = "";
+      show();
+    }
+  }
+
+  async function copy(button, text) {
+    const label = button.dataset.label ||= button.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Couldn't copy";
+    }
+    setTimeout(() => { button.textContent = label; }, 1500);
+  }
+
+  const step = (way) => { stop(); game[way](); };
+  board.addEventListener("step", () => {
+    if (list.querySelectorAll("button").length !== game.moves.length) drawList(); // the font has loaded, and it disagrees
+    show();
+  });
+  board.addEventListener("pointerdown", stop);
+  board.addEventListener("keydown", (event) => { if (event.key.startsWith("Arrow")) stop(); });
+  $("#previous").addEventListener("click", () => step("previous"));
+  $("#next").addEventListener("click", () => step("next"));
+
+  // Show which button the half of the board under the mouse stands for.
+  function light(event) {
+    const box = board.getBoundingClientRect(), right = event.clientX > box.left + box.width / 2;
+    const over = event.type === "pointermove" && event.pointerType === "mouse";
+    $("#next").classList.toggle("lit", over && right);
+    $("#previous").classList.toggle("lit", over && !right);
+  }
+  board.addEventListener("pointermove", light);
+  board.addEventListener("pointerleave", light);
+
+  list.addEventListener("click", (event) => {
+    const found = parts.find(({ part }) => part === event.target && part.tagName === "BUTTON");
+    if (found) { stop(); game.move = found.move; }
+  });
+  list.addEventListener("keydown", (event) => {
+    const target = { ArrowLeft: game.move - 1, ArrowRight: game.move + 1, Home: 1, End: game.moves.length }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    stop();
+    game.move = Math.max(0, Math.min(game.moves.length, target));
+    list.querySelector("[tabindex='0']")?.focus({ preventScroll: true });
+  });
+
+  own.addEventListener("input", () => load(own.value));
+  $("#play").addEventListener("click", play);
+  $("#edit").addEventListener("click", () => edit(own.hidden));
+  $("#copy").addEventListener("click", (event) => copy(event.currentTarget, whole));
+  for (const button of document.querySelectorAll("[data-copy]")) {
+    button.addEventListener("click", () => copy(button, $(`#${button.dataset.copy}`).textContent));
+  }
+  calm.addEventListener("change", stop);
+
+  for (const card of document.querySelectorAll(".games article")) {
+    const button = document.createElement("button"), name = card.querySelector("h3").textContent;
+    Object.assign(button, { className: "small", type: "button", textContent: "Step through it" });
+    button.setAttribute("aria-label", `Step through it: ${name}`);
+    button.addEventListener("click", () => {
+      edit(false);
+      load(card.querySelector(".pgn").textContent, 0);
+      $(".stage").scrollIntoView();
+    });
+    card.append(button);
+  }
+
+  load(game.text, game.move);
+}
+</script>
+</body>
+</html>
