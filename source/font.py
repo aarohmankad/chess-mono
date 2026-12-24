@@ -1,7 +1,7 @@
 """Geist Mono, with room to add glyphs, colours and rules.
 
-Cut down from the engine in Smart Fonts by Blake Cyze. Every rule swaps one glyph for one glyph,
-so selecting and copying still land on the text you typed.
+Cut down from the engine in Smart Fonts by Blake Cyze. The rules only change what's
+drawn, so selecting and copying still land on the text you typed.
 """
 
 from pathlib import Path

@@ -17,7 +17,7 @@ from test_pgn import FAMOUS, KASPAROV_TOPALOV, moves_of, played, random_game, sa
 FONT = (ROOT / "fonts" / "woff2" / "GeistChessPGN.woff2").as_uri()
 COMMENTED = "1. e4 {best  by test} e5 (1... c5 2. Nf3 {(open)}) 2. Nf3 $1 Nc6 3. Bb5!? a6 "
 UNFINISHED = "1. e4 e5 2. Nf3 Nc6 3. Ba"
-TIGHT_GAMES = 40
+TIGHT_GAMES = 12
 LENGTHS = (20, 80, 200, 400)  # plies, for timing
 
 PAGE = """<!DOCTYPE html><meta charset="utf-8">
@@ -104,24 +104,51 @@ def check(name):
         copied = copy(new_page(), name)
         if copied != KASPAROV_TOPALOV:
             problems.append(f"copying gives {copied!r}")
+        problems += example_page(new_page())
         speed = ", ".join(f"{plies}: {ms:.0f} ms" for plies, ms in zip(LENGTHS, times))
         print(f"{name:13} {browser.version:14} plies {speed}   {'; '.join(problems) or 'ok'}")
         browser.close()
     return not problems
 
 
+def example_page(page):
+    """On the example page, one click selects a whole game, and copying gives all of it."""
+    page.goto((ROOT / "examples" / "pgn.html").as_uri())
+    page.evaluate("document.fonts.ready")
+    page.set_viewport_size({"width": 1000, "height": 1200})
+    problems = []
+    for index in range(page.locator(".board").count()):
+        game = page.locator(".board").nth(index)
+        area = game.bounding_box()
+        for share in (0.05, 0.5, 0.95):
+            page.mouse.click(5, 5)
+            page.mouse.click(area["x"] + area["width"] * share, area["y"] + area["height"] / 2)
+            page.wait_for_timeout(50)  # WebKit takes a moment to select it
+            page.keyboard.press("ControlOrMeta+c")
+            page.locator("#try").fill("")
+            page.locator("#try").focus()
+            page.keyboard.press("ControlOrMeta+v")
+            copied = page.locator("#try").input_value()
+            if copied != game.text_content():
+                problems.append(f"clicking game {index} at {share} copies {copied!r}")
+    return problems
+
+
 def out_of_steps(page):
     """Chromium limits how much looking back a font can do, for the length of the text.
 
-    So write games as tightly as possible, and make sure there's a board after every move.
+    So write games as tightly as possible, and make sure there's a board after every move. Leaving
+    the move numbers out isn't real PGN, but it's even tighter.
     """
     failed = 0
     for seed in range(TIGHT_GAMES):
         moves = [move.strip("+#") for move in random_game(random.Random(500 + seed), 160)]
-        texts, text = [], ""
+        numbered, bare = "", "1."
+        texts = []
         for index, move in enumerate(moves):
-            text += f"{index // 2 + 1}.{move}" if index % 2 == 0 else f" {move} "
-            texts.append(text.strip())
+            numbered += f"{index // 2 + 1}.{move}" if index % 2 == 0 else f" {move} "
+            bare += f"{move} "
+            texts += [numbered.strip(), bare.strip()]
         failed += page.evaluate(MEASURE, texts)["missing"]
     return failed
 

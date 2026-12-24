@@ -1,6 +1,8 @@
 @font-face { font-family: "Geist Chess"; src: url("../fonts/woff2/GeistChess.woff2") format("woff2"); }
 
-/* The font has a light palette (0) and a dark one (1). */
+@font-face { font-family: "Geist Chess PGN"; src: url("../fonts/woff2/GeistChessPGN.woff2") format("woff2"); }
+
+/* Both fonts have a light palette (0) and a dark one (1). */
 @font-palette-values --dark { font-family: "Geist Chess"; base-palette: 1; }
 
 .fen {
@@ -11,10 +13,22 @@
   letter-spacing: normal;  /* anything else turns the font off */
 }
 
+/* The same thing for a whole game. */
+@font-palette-values --dark-pgn { font-family: "Geist Chess PGN"; base-palette: 1; }
+
+.pgn {
+  font-family: "Geist Chess PGN", monospace;
+  font-size: 40px;
+  line-height: 5.2;
+  white-space: pre;        /* nowrap isn't enough in Safari if there are double spaces */
+  letter-spacing: normal;
+  overflow: hidden;        /* Safari leaves room for all the hidden text */
+}
+
 /* Goes on an element with just the board in it. One click selects all of it. */
 .board {
   -webkit-user-select: all;
   user-select: all;
 }
 
-@media (prefers-color-scheme: dark) { .fen { font-palette: --dark; } }
+@media (prefers-color-scheme: dark) { .fen { font-palette: --dark; } .pgn { font-palette: --dark-pgn; } }

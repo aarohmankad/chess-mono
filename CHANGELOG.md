@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add Geist Chess PGN, a second font that plays through the moves of a game and draws the board.
 - On the example page, a board selects and copies as one thing. The font itself hasn't changed.
 
 ## 1.0.1

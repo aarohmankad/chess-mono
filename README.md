@@ -71,6 +71,62 @@ It can't have a letter, digit, `/`, `-`, `_` or `.` right before it, or a letter
 
 It doesn't check that the position is legal, so you can have nine kings.
 
+## The PGN font
+
+Geist Chess PGN is a second font. Type the moves of a game and it plays through them, then draws the board after the last one:
+
+```html
+<div class="pgn">1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#</div>
+```
+
+There's no JavaScript here either, and the text stays [PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation) when you copy it. Download the [ttf](fonts/ttf/GeistChessPGN.ttf) or the [woff2](fonts/woff2/GeistChessPGN.woff2) (55 KB). The CSS is a little different, because of how Safari handles spaces:
+
+```css
+.pgn {
+  font-family: "Geist Chess PGN", monospace;
+  font-size: 40px;
+  line-height: 5.2;
+  white-space: pre;        /* the whole game has to be on one line */
+  letter-spacing: normal;
+  overflow: hidden;        /* Safari leaves room for all the hidden text */
+}
+```
+
+[examples/pgn.html](examples/pgn.html) has a box to type in.
+
+### What it understands
+
+- Every kind of move: captures, castling (`O-O` or `0-0`), promotion, en passant, and hints like `Nbd2`, `R1e2` and `Qh4e1`. `+`, `#`, `!` and `?` are allowed but not checked.
+- Pins. If two knights could go somewhere but one is pinned to its king, PGN doesn't say which one moved. The font works it out.
+- Comments in `{}`, variations in `()` up to three deep, and notes like `$1`. They're skipped.
+
+A game has to start with `1.` and a legal move by White. Other text stays as it is. So does anything after the last legal move, including the result:
+
+| Text | What you see |
+| --- | --- |
+| `1. e4 e5 2. N` | The board after 1... e5, then ` 2. N` |
+| `1. e4 e5 2. Ke3 Nc6` | The board after 1... e5, then ` 2. Ke3 Nc6`, because Ke3 isn't legal |
+| `1. e4 e5 1-0` | The board after 1... e5, then ` 1-0` |
+
+It's strict about legality. A move has to be possible, can't leave the king in check, and has to fit exactly one piece. Captures need their `x`, and promotions need their `=`.
+
+It doesn't check move numbers, or whether `+` and `#` are true. Tags like `[White "Kasparov"]` aren't read, so they show as text. Games that start from a set-up position don't work.
+
+### Limits of the PGN font
+
+- **One line.** A line break ends the game, and PGN files usually have a lot of them. Take them out first.
+- **Length.** The longest games I got to work were 6,000 half-moves in Chromium (I didn't try longer), 4,838 in Firefox and 1,591 in WebKit. Real games are nearly all under 300. Firefox stops at about 32,000 characters and WebKit at about 10,000, so long comments count too.
+- **Speed.** The whole game is played again on every key press. This is how long that takes on an Apple silicon Mac:
+
+  | Half-moves | Chromium | Firefox | WebKit |
+  | --- | --- | --- | --- |
+  | 80 | 11 ms | 10 ms | 36 ms |
+  | 200 | 27 ms | 25 ms | 91 ms |
+  | 400 | 54 ms | 50 ms | 183 ms |
+
+- **Safari's layout.** Safari draws the board in the right place, but leaves as much room as the plain text would need. Give the element a width, and don't put anything after it on the same line.
+- No more than three spaces in a row, and no unusual word spacing or kerning settings.
+
 ## Use your own pieces
 
 The icons are the SVG files in [icons](icons), one per piece, and both colours share a drawing. Edit them or swap them, then [build](#build) the font again.
@@ -103,6 +159,19 @@ Font rules can't count, but a glyph can stand for a number. Every FEN character 
 
 The drawn glyphs have no width, apart from the last one, which is as wide as the board. So they all start from the same place, and each one is already drawn at the right offset. Every character paints its own squares along with its piece, so it never matters which one a browser draws first.
 
+### How the PGN font works
+
+It starts with the same trick, to work out which characters are moves. Then it uses two more:
+
+1. One glyph can be replaced by many. So each move gets a row of blank working glyphs after it, called cells.
+2. A rule can be told to ignore every glyph except a few. The font keeps a list of what was put where, so there's a glyph that means "a white knight is on f3 now". To find out what's on f3, a rule ignores everything that isn't about f3 and looks back for the nearest one.
+
+A single pass goes along the line and fills in the cells. To find the bishop in `Bb5`, some cells start on b5 and walk outwards until they bump into something. Others walk out from the king to check that nothing can take it. Each cell can read what the ones before it found, so the same rules play move 1 and move 100.
+
+[source/movetext.py](source/movetext.py) reads the text and [source/replay.py](source/replay.py) plays the game.
+
+I also tried TrueType hinting, which is a small programming language inside fonts. It can't do this. A hinting program runs on one glyph at a time and can't see the text around it. And in a test, one that moves its glyph 30 pixels did nothing in Chromium, Firefox or WebKit on a Mac, though the same font did work in FreeType.
+
 ## Build
 
 ```sh
@@ -110,9 +179,12 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python source/build.py
 .venv/bin/python tests/test_font.py
+.venv/bin/python tests/test_pgn.py
 ```
 
-`tests/selecting.py` checks that a board selects and copies as one thing. `tests/screenshots.py` takes pictures in all three browsers, then checks that every piece shows and that copying gives the FEN back. They both need `.venv/bin/playwright install` first.
+`tests/selecting.py` checks that a board selects and copies as one thing. `tests/screenshots.py` takes pictures in all three browsers, then checks that every piece shows and that copying gives the FEN back. `tests/screenshots_pgn.py` does the same for the PGN font, and times it. They all need `.venv/bin/playwright install` first.
+
+`tests/test_pgn.py` plays random and famous games through the font and through [python-chess](https://github.com/niklasf/python-chess), and checks that they agree after every move. It also tries thousands of illegal moves.
 
 ## Licence
 

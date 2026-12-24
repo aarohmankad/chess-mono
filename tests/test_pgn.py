@@ -94,6 +94,7 @@ STAYS_TEXT = [
 
 # Games written in unusual ways: the text, then the moves that should be on the board
 WRITTEN = [
+    ("1. e4 e5 Nf3 Nc6 Bb5 a6", "e4 e5 Nf3 Nc6 Bb5 a6"),
     ("1.e4 e5 2.Nf3", "e4 e5 Nf3"),
     ("1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 1/2-1/2", "e4 e5 Nf3 Nc6 Bb5 a6"),
     ("1. e4 1... e5 2. Nf3 2... Nc6", "e4 e5 Nf3 Nc6"),
@@ -136,7 +137,53 @@ STOPS = [
     ("1. d4 e5 2. dxe5 Bb4+", " 3. a3"),  # still in check
     ("1. d4 e6 2. Nc3 Bb4 3. a3 a6", " 4. Ne4"),  # pinned to the king
     ("1. e4 d5 2. exd5 Qxd5 3. Nc3 Qe5+", " 4. Nf3"),  # in check
+    ("1. d4 e6 2. Bd2 Bb4", " 3. Be3"),  # off the line it's pinned on
+    ("1. e4 a6 2. e5 d5 3. a3 a5", " 4. exd6"),  # too late to take en passant
+    ("1. e4 e5 2. Nf3 Nf6 3. Bc4 Bc5 4. Ke2 a6 5. Ke1 a5", " 6. O-O"),  # the king has moved
+    ("1. e4 e5 2. Nf3 Nf6 3. Bc4 Bc5 4. Rg1 a6 5. Rh1 a5", " 6. O-O"),  # the rook has
+    ("1. e4 b6 2. Nf3 Ba6 3. g3 e6 4. Bh3 Nf6", " 5. O-O"),  # through an attacked square
+    ("1. a4 b5 2. axb5 a6 3. bxa6 Bb7 4. axb7 Nc6", " 5. b8"),  # it has to become something
 ]
+
+# White makes two more queens, so the last move has to say exactly where it starts.
+FULL_SQUARE = (
+    "a4 b5 axb5 a6 bxa6 Bb7 axb7 Nc6 bxa8=Q e6 h4 g5 hxg5 h6 gxh6 Bg7 hxg7 Nf6 gxh8=Q+ Ke7 "
+    "Qb8 Nb4 Qg7 Qf8 Qg5 Nd3+ exd3 Qg7 Qb3 Qf8 Qbd5 Qe8 Qgf5 Qh8 Qd5f3"
+)
+
+# Every special move there is. Each of these is checked after every move.
+SPECIAL = {
+    "castling": [
+        "e4 e5 Nf3 Nf6 Bc4 Bc5 O-O O-O",
+        "d4 d5 Nc3 Nc6 Bf4 Bf5 Qd3 Qd6 O-O-O O-O-O",
+    ],
+    "promotion": [
+        *(f"a4 b5 axb5 a6 bxa6 Bb7 axb7 Nc6 {move}={piece}"
+          for move in ("b8", "bxa8") for piece in "NBRQ"),
+        *(f"Nc3 a5 b4 axb4 a3 bxa3 Bb2 axb2 Nh3 {move}={piece}"
+          for move in ("b1", "bxa1") for piece in "NBRQ"),
+    ],
+    "en passant": [
+        "e4 a6 e5 d5 exd6 h5 dxc7",
+        "e4 a6 e5 f5 exf6",
+        "a3 d5 a4 d4 e4 dxe3 Nf3 exf2+",
+        "a3 d5 a4 d4 c4 dxc3",
+    ],
+    "pins": [
+        "d4 e6 e3 Bb4+ Nc3 a6 Ne2",  # the other knight is pinned
+        "d4 e6 Bd2 Bb4 Bc3",  # along the pin
+        "d4 e6 Bd2 Bb4 Bxb4",  # and taking the piece that pins it
+        "e4 e5 f4 exf4 Qe2 Qe7 Qe3 fxe3",  # up the file
+    ],
+    "hints": [
+        "Nf3 a6 d4 b6 Nbd2",
+        "d4 d5 Nf3 a6 Nbd2 b6 Ne5 c6 Ndf3",
+        "a4 a5 h4 h5 Ra3 Ra6 Rhh3 Rhh6 Rhe3 Rhe6",
+        "a4 a5 h4 h5 Ra3 b6 Rah3 b5 R3h2",
+        FULL_SQUARE,
+    ],
+}  # fmt: skip
+
 
 def san_text(moves):
     text = []
@@ -378,7 +425,7 @@ def check_wrong_moves(seed):
 
 
 def check_famous(index):
-    """After every character typed, it's the last whole move that shows."""
+    """After every move, and with the result on the end."""
     pgn, checker = FAMOUS[index], Checker()
     moves = moves_of(pgn)
     checker.board("famous games", pgn, played(moves).board_fen(), rest=" " + pgn.split()[-1])
@@ -387,6 +434,18 @@ def check_famous(index):
         position = pgn.index(move, position) + len(move)
         board.push_san(move)
         checker.board("famous games", pgn[:position], board.board_fen())
+    return checker.count, checker.problems, Counter()
+
+
+def check_special(_):
+    checker = Checker()
+    for group, games in SPECIAL.items():
+        for game in games:
+            moves = game.split()
+            for count in range(1, len(moves) + 1):
+                played_so_far = moves[:count]
+                expected = played(played_so_far).board_fen()
+                checker.board(group, san_text(played_so_far), expected)
     return checker.count, checker.problems, Counter()
 
 
@@ -452,7 +511,7 @@ def check_built():
 
 def main():
     results = [check_built()]
-    jobs = [(check_written, 0), (check_length, 0)]
+    jobs = [(check_written, 0), (check_special, 0), (check_length, 0)]
     jobs += [(check_famous, index) for index in range(len(FAMOUS))]
     jobs += [(check_random_games, seed) for seed in range(JOBS)]
     jobs += [(check_wrong_moves, seed) for seed in range(JOBS)]

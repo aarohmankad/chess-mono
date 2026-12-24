@@ -48,7 +48,7 @@ WAYS += [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
 LINES, JUMPS = range(8), range(8, 16)
 NORTH, SOUTH = 0, 4
 FARTHEST = 7  # squares from one side of the board to the other
-PARTS = 4  # each move writes out this fraction of the board again
+PARTS = 8  # each move writes out an eighth of the board again. More than that runs out of steps
 
 
 def beside(square, way):
