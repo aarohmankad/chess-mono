@@ -16,14 +16,14 @@ from rules import LANGUAGES
 
 BASE = Path(__file__).resolve().parent / "geist" / "GeistMono-Regular.ttf"
 
-VERSION = "1.001"
+VERSION = "1.100"
 COPYRIGHT = (
     "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font). "
     "Copyright 2026 Blake Cyze (https://github.com/blakecyze/smart-fonts). "
-    "Copyright 2026 Aaroh Mankad (https://github.com/aarohmankad/geist-chess)."
+    "Copyright 2026 Aaroh Mankad (https://github.com/aarohmankad/chess-mono)."
 )
 DESIGNERS = "Vercel and basement.studio; Aaroh Mankad"
-WEBSITE = "https://github.com/aarohmankad/geist-chess"
+WEBSITE = "https://github.com/aarohmankad/chess-mono"
 LICENCE_URL = "https://openfontlicense.org"
 LICENCE = (
     "This Font Software is licensed under the SIL Open Font License, Version 1.1. "

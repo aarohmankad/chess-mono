@@ -1,4 +1,4 @@
-"""Geist Chess: type a FEN string and see the board.
+"""Chess Mono: type a FEN string and see the board.
 
 A rule can't count, but a glyph can stand for a number. Every FEN character has a copy for each
 place it could end up, named <glyph>.r<rank>f<file>. Rank 0 is the top one, and file is how many
@@ -256,7 +256,7 @@ def becomes(steps):
 
 
 def build():
-    font = Font("Geist Chess", "Type a FEN string and see the board.", PALETTES)
+    font = Font("Chess Mono FEN", "Type a FEN string and see the board.", PALETTES)
     steps = every_step(font)
     draw(font, steps)
     font.rules.append(rules(font, steps))

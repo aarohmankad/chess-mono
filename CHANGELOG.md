@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
-- On the example page, a board selects and copies as one thing. The font itself hasn't changed.
+- Renamed from Geist Chess to Chess Mono. This font is now Chess Mono FEN, and its files are `ChessMonoFEN.ttf` and `ChessMonoFEN.woff2`.
+- `chess-mono.css` has the `@font-face` and the dark palette, ready to link to.
+- On the example page, a board selects and copies as one thing.
 
 ## 1.0.1
 

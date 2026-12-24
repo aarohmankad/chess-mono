@@ -3,26 +3,26 @@
   <img src="images/hero-light.png" width="830" alt="A chess board with drawn pieces, followed by the text w KQkq - 4 4. Under it is the same FEN string in plain Geist Mono.">
 </picture>
 
-# Geist Chess
+# Chess Mono
 
-A font that draws a chess board when you type a [FEN](https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation) string. It's a version of [Geist Mono](https://github.com/vercel/geist-font).
+A font that draws a chess board when you type a [FEN](https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation) string. Everything else you type is [Geist Mono](https://github.com/vercel/geist-font).
 
 Drawing a board takes no JavaScript. The logic is OpenType substitution rules and the drawing is a colour table, all inside the font file. The text underneath stays FEN, so you can still copy it, search it or paste it anywhere.
 
-It started from [Smart Fonts](https://github.com/blakecyze/smart-fonts) by Blake Cyze, and uses a cut-down version of its engine. It isn't an official Vercel font.
+The ordinary letters are Geist Mono's; the board, the pieces and the rules that draw them are new. It started from [Smart Fonts](https://github.com/blakecyze/smart-fonts) by Blake Cyze, and uses a cut-down version of its engine. It isn't an official Vercel font.
 
 ## Use
 
-Download the [ttf](fonts/ttf/GeistChess.ttf) to install it, or the [woff2](fonts/woff2/GeistChess.woff2) for a website:
+Download the [ttf](fonts/ttf/ChessMonoFEN.ttf) to install it, or the [woff2](fonts/woff2/ChessMonoFEN.woff2) for a website:
 
 ```css
 @font-face {
-  font-family: "Geist Chess";
-  src: url("GeistChess.woff2") format("woff2");
+  font-family: "Chess Mono FEN";
+  src: url("ChessMonoFEN.woff2") format("woff2");
 }
 
 .fen {
-  font-family: "Geist Chess", monospace;
+  font-family: "Chess Mono FEN", monospace;
   font-size: 40px;
   line-height: 5.2;        /* the board is 4.8em tall */
   white-space: nowrap;     /* a FEN split across lines can't draw */
@@ -37,7 +37,7 @@ Download the [ttf](fonts/ttf/GeistChess.ttf) to install it, or the [woff2](fonts
 There's a second palette for dark pages:
 
 ```css
-@font-palette-values --dark { font-family: "Geist Chess"; base-palette: 1; }
+@font-palette-values --dark { font-family: "Chess Mono FEN"; base-palette: 1; }
 
 @media (prefers-color-scheme: dark) { .fen { font-palette: --dark; } }
 ```
@@ -59,7 +59,7 @@ A board is still a row of characters, and nearly all its width belongs to the la
 
 One click then selects the whole board, and copying gives the whole placement.
 
-Browsers ignore that inside a text box. For those, [examples/select-board.js](examples/select-board.js) is a small optional script that does the same for any `<textarea class="fen">`.
+Browsers ignore that inside a text box. For those, [select-board.js](select-board.js) is a small optional script that does the same for any `<textarea class="fen">`.
 
 [examples/index.html](examples/index.html) has all of this working, with a box to type in.
 
