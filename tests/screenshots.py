@@ -15,7 +15,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-FONT = (ROOT / "fonts" / "woff2" / "GeistChess.woff2").as_uri()
+FONT = (ROOT / "fonts" / "woff2" / "ChessMonoFEN.woff2").as_uri()
 OUT = ROOT / "screenshots"
 
 ITALIAN = "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
@@ -24,10 +24,10 @@ EVERY_PIECE = "kqbnrpkq/bnrpkqbn/8/1p1P1p1P/P1p1P1p1/8/KQBNRPKQ/BNRPKQBN"
 
 PAGE = """<!DOCTYPE html><meta charset="utf-8">
 <style>
-  @font-face {{ font-family: "Geist Chess"; src: url("{font}"); }}
-  @font-palette-values --dark {{ font-family: "Geist Chess"; base-palette: 1; }}
+  @font-face {{ font-family: "Chess Mono FEN"; src: url("{font}"); }}
+  @font-palette-values --dark {{ font-family: "Chess Mono FEN"; base-palette: 1; }}
   body {{ margin: 24px; background: {page}; color: {ink}; }}
-  .fen {{ font-family: "Geist Chess"; line-height: 5.2; white-space: nowrap; {palette} }}
+  .fen {{ font-family: "Chess Mono FEN"; line-height: 5.2; white-space: nowrap; {palette} }}
   div {{ font-size: {size}px; }}
   textarea {{ font-size: 28px; width: 640px; height: 150px; background: none; color: inherit; }}
 </style>

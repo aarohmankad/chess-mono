@@ -1,0 +1,6 @@
+@font-face { font-family: "Chess Mono FEN"; src: url("./fonts/woff2/ChessMonoFEN.woff2") format("woff2"); }
+@font-face { font-family: "Chess Mono PGN"; src: url("./fonts/woff2/ChessMonoPGN.woff2") format("woff2"); }
+
+/* Both fonts have a light palette (0) and a dark one (1). */
+@font-palette-values --dark { font-family: "Chess Mono FEN"; base-palette: 1; }
+@font-palette-values --dark-pgn { font-family: "Chess Mono PGN"; base-palette: 1; }

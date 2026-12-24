@@ -1,12 +1,5 @@
-@font-face { font-family: "Geist Chess"; src: url("../fonts/woff2/GeistChess.woff2") format("woff2"); }
-
-@font-face { font-family: "Geist Chess PGN"; src: url("../fonts/woff2/GeistChessPGN.woff2") format("woff2"); }
-
-/* Both fonts have a light palette (0) and a dark one (1). */
-@font-palette-values --dark { font-family: "Geist Chess"; base-palette: 1; }
-
 .fen {
-  font-family: "Geist Chess", monospace;
+  font-family: "Chess Mono FEN", monospace;
   font-size: 40px;
   line-height: 5.2;        /* the board is 4.8em tall */
   white-space: nowrap;     /* a FEN split across lines can't draw */
@@ -14,10 +7,8 @@
 }
 
 /* The same thing for a whole game. */
-@font-palette-values --dark-pgn { font-family: "Geist Chess PGN"; base-palette: 1; }
-
 .pgn {
-  font-family: "Geist Chess PGN", monospace;
+  font-family: "Chess Mono PGN", monospace;
   font-size: 40px;
   line-height: 5.2;
   white-space: pre;        /* nowrap isn't enough in Safari if there are double spaces */

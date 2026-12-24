@@ -23,8 +23,8 @@ import chess
 
 ROOT = Path(__file__).resolve().parent.parent
 BOARD = 4800  # how wide a board is
-FONT = ROOT / "fonts" / "ttf" / "GeistChessPGN.ttf"
-WEB_FONT = ROOT / "fonts" / "woff2" / "GeistChessPGN.woff2"
+FONT = ROOT / "fonts" / "ttf" / "ChessMonoPGN.ttf"
+WEB_FONT = ROOT / "fonts" / "woff2" / "ChessMonoPGN.woff2"
 
 RANDOM_GAMES = 60
 RANDOM_PLIES = 120

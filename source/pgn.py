@@ -1,4 +1,4 @@
-"""Geist Chess PGN: type the moves of a game and see where it's got to.
+"""Chess Mono PGN: type the moves of a game and see where it's got to.
 
 movetext.py finds the moves, replay.py plays them, and this file draws the last board and puts the
 font together.
@@ -152,7 +152,7 @@ def glyph_order_key(name):
 
 def build():
     font = Font(
-        "Geist Chess PGN",
+        "Chess Mono PGN",
         "Type the moves of a game and see the board.",
         PALETTES,
         tables=("GSUB", "GPOS", "GDEF"),

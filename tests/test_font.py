@@ -215,9 +215,9 @@ def check_background(checker, name, square, corner):
 
 def main():
     checker = Checker()
-    built = ROOT / "fonts" / "ttf" / "GeistChess.ttf"
+    built = ROOT / "fonts" / "ttf" / "ChessMonoFEN.ttf"
     checker.check(built.read_bytes() == checker.data, "The built font is out of date")
-    web_font = ROOT / "fonts" / "woff2" / "GeistChess.woff2"
+    web_font = ROOT / "fonts" / "woff2" / "ChessMonoFEN.woff2"
     checker.check(web_font.stat().st_size < 100 * 1024, "The woff2 is over 100 KB")
 
     for text in STAYS_TEXT:

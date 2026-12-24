@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 from screenshots import BROWSERS, OUT, ROOT, THEMES, wrong_squares
 from test_pgn import FAMOUS, KASPAROV_TOPALOV, moves_of, played, random_game, san_text
 
-FONT = (ROOT / "fonts" / "woff2" / "GeistChessPGN.woff2").as_uri()
+FONT = (ROOT / "fonts" / "woff2" / "ChessMonoPGN.woff2").as_uri()
 COMMENTED = "1. e4 {best  by test} e5 (1... c5 2. Nf3 {(open)}) 2. Nf3 $1 Nc6 3. Bb5!? a6 "
 UNFINISHED = "1. e4 e5 2. Nf3 Nc6 3. Ba"
 TIGHT_GAMES = 12
@@ -22,10 +22,10 @@ LENGTHS = (20, 80, 200, 400)  # plies, for timing
 
 PAGE = """<!DOCTYPE html><meta charset="utf-8">
 <style>
-  @font-face {{ font-family: "Geist Chess PGN"; src: url("{font}"); }}
-  @font-palette-values --dark {{ font-family: "Geist Chess PGN"; base-palette: 1; }}
+  @font-face {{ font-family: "Chess Mono PGN"; src: url("{font}"); }}
+  @font-palette-values --dark {{ font-family: "Chess Mono PGN"; base-palette: 1; }}
   body {{ margin: 24px; background: {page}; color: {ink}; }}
-  .pgn {{ font-family: "Geist Chess PGN"; line-height: 5.2; white-space: pre; {palette} }}
+  .pgn {{ font-family: "Chess Mono PGN"; line-height: 5.2; white-space: pre; {palette} }}
   div {{ font-size: {size}px; overflow: hidden; }}
   textarea {{ font-size: 28px; width: 640px; height: 170px; background: none; color: inherit; }}
 </style>

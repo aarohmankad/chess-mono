@@ -1,0 +1,20 @@
+{
+  "name": "chess-mono",
+  "version": "0.1.0",
+  "description": "A font that draws a chess board when you type a FEN string. No JavaScript.",
+  "keywords": ["font", "chess", "fen", "opentype", "color-font", "monospace", "webfont"],
+  "homepage": "https://github.com/aarohmankad/chess-mono#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/aarohmankad/chess-mono.git" },
+  "license": "OFL-1.1",
+  "author": "Aaroh Mankad",
+  "style": "chess-mono.css",
+  "exports": {
+    ".": "./chess-mono.css",
+    "./chess-mono.css": "./chess-mono.css",
+    "./select-board.js": "./select-board.js",
+    "./fonts/*": "./fonts/*",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": true,
+  "files": ["chess-mono.css", "select-board.js", "fonts", "CHANGELOG.md"]
+}

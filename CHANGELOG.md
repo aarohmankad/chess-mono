@@ -2,13 +2,12 @@
 
 ## Unreleased
 
-- Add Geist Chess PGN, a second font that plays through the moves of a game and draws the board.
-- On the example page, a board selects and copies as one thing. The font itself hasn't changed.
+- Add Chess Mono PGN, a second font that plays through the moves of a game and draws the board.
 
-## 1.0.1
+## 0.1.0
 
-- Fix pieces going missing in Chrome and other browsers that draw text on the GPU.
+First release, as Chess Mono. It was called Geist Chess before that.
 
-## 1.0.0
-
-- First version: type a FEN string and see the board.
+- Chess Mono FEN: type a FEN string and see the board.
+- `chess-mono.css` has the `@font-face` and the dark palette.
+- `select-board.js` makes a board in a textarea select and copy as one thing.
