@@ -280,16 +280,28 @@ footer p { max-width: 90ch; }
 
   const files = (rank) => [...rank].reduce((sum, char) => sum + (Number(char) || 1), 0);
 
-  // What's stopping this from being a board, in words, or nothing.
-  function problem(placement) {
-    if (!placement) return "Type a position to see the board.";
+  // What's stopping this from being a whole board, in words, or nothing. It's only a mistake if
+  // typing more can't fix it.
+  function problem(placement, more) {
+    const mistake = (text) => ({ text, mistake: true });
     const odd = placement.match(/[^pnbrqk1-8/]/i);
-    if (odd) return `“${odd[0]}” isn't a piece or a number from 1 to 8.`;
-    if (/\d\d/.test(placement)) return "Two numbers in a row. Add them together.";
+    if (odd) return mistake(`“${odd[0]}” isn't a piece or a number from 1 to 8.`);
+    if (/\d\d/.test(placement)) return mistake("Two numbers in a row. Add them together.");
     const ranks = placement.split("/");
+    if (ranks.length > 8) return mistake("That's more than 8 ranks.");
+    const last = ranks.length - 1;
     const wrong = ranks.findIndex((rank) => files(rank) !== 8);
-    if (wrong >= 0 && wrong < 8) return `Rank ${8 - wrong} has ${files(ranks[wrong])} of 8 files.`;
-    if (ranks.length !== 8) return `${ranks.length} of 8 ranks.`;
+    if (wrong >= 0) {
+      const text = `Rank ${8 - wrong} has ${files(ranks[wrong])} of 8 files.`;
+      return { text, mistake: isMistake(ranks, wrong) || more };
+    }
+    if (last < 7) return { text: `Rank ${8 - last} is full. Type a slash.`, mistake: more };
+  }
+
+  // The rank being typed can be short, but not too long. The ones before it have to be full.
+  function isMistake(ranks, index) {
+    const count = files(ranks[index]);
+    return count > 8 || (count < 8 && index < ranks.length - 1);
   }
 
   // Whether the font has any finished ranks to draw yet. A rank is finished by the slash after it.
@@ -308,11 +320,11 @@ footer p { max-width: 90ch; }
   }
 
   function drawRanks(placement) {
-    const ranks = placement.split("/").slice(0, 8);
-    while (ranks.length < 8) ranks.push("");
-    $("#ranks").replaceChildren(...ranks.map((rank) => {
+    const typed = placement.split("/");
+    const ranks = Array.from({ length: 8 }, (_, index) => typed[index] || "");
+    $("#ranks").replaceChildren(...ranks.map((rank, index) => {
       const row = document.createElement("div"), cells = document.createElement("div"), sum = document.createElement("output");
-      row.className = files(rank) === 8 ? "rank" : "rank wrong";
+      row.className = index < typed.length && isMistake(typed, index) ? "rank wrong" : "rank";
       cells.className = "files";
       cells.append(...[...rank].slice(0, 12).map(cell));
       if (!rank) cells.append(Object.assign(document.createElement("i"), { textContent: "" }));
@@ -324,11 +336,11 @@ footer p { max-width: 90ch; }
 
   function show() {
     const [placement] = box.value.trim().split(/\s+/);
-    const trouble = problem(placement);
+    const trouble = problem(placement, /\S\s/.test(box.value));
     board.textContent = placement;
     board.classList.toggle("text", Boolean(trouble) && !started(placement));
-    note.textContent = trouble || hint;
-    note.classList.toggle("wrong", Boolean(trouble) && !typing);
+    note.textContent = !placement ? "Type a position to see the board." : trouble ? trouble.text : hint;
+    note.classList.toggle("wrong", Boolean(placement && trouble && trouble.mistake));
     drawRanks(placement);
   }
 
