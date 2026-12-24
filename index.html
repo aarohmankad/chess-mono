@@ -113,16 +113,13 @@ header nav a { text-decoration: none; padding-block: 10px; }
 
 .use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
 .use .actions { margin-top: 28px; }
+@media (min-width: 961px) { .use > :first-child { position: sticky; top: 48px; } }
 .use .quiet { color: var(--quiet); }
 .code { background: var(--deep); border-radius: 8px; }
 .code + .code { margin-top: 20px; }
 .code div { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 6px 8px 0 20px; font-size: 14px; color: var(--quiet); }
 .code + p { margin-block: 32px 16px; color: var(--quiet); }
 pre { padding: 8px 20px 20px; overflow-x: auto; font: 15px/1.65 "Chess Mono PGN", ui-monospace, monospace; font-feature-settings: "calt" 0; }
-dl { margin-top: 40px; }
-dl div { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: 16px; padding-block: 12px; border-top: 1px solid var(--line); }
-dt { color: var(--green); }
-dd { color: var(--quiet); }
 footer { padding-block: 32px 48px; background: var(--deep); font-size: 14px; color: var(--quiet); }
 footer p { max-width: 90ch; }
 
@@ -280,16 +277,6 @@ footer p { max-width: 90ch; }
         <a class="button main" href="https://www.npmjs.com/package/chess-mono">chess-mono on npm</a>
         <a class="button" href="https://github.com/aarohmankad/chess-mono#the-pgn-font">Read the docs</a>
       </div>
-      <dl>
-        <div><dt>Legality</dt><dd>It's strict. A move has to be legal and fit exactly one piece. Captures need their x and promotions their =. Anything after the last legal move stays as text.</dd></div>
-        <div><dt>Not checked</dt><dd>Move numbers, and whether + and # are true.</dd></div>
-        <div><dt>One line</dt><dd>In a text box, a line break ends the game. Elsewhere, white-space: nowrap joins the lines. Safari also needs blank lines and double spaces taken out.</dd></div>
-        <div><dt>Start</dt><dd>A game has to start with 1. and a move by White. Games from a set-up position don't work.</dd></div>
-        <div><dt>Length</dt><dd>WebKit, which Safari uses, stops at about 10,000 characters and Firefox at about 32,000. Real games are nearly all shorter, but long comments count too.</dd></div>
-        <div><dt>Speed</dt><dd>The whole game is played again each time the text changes. For 80 half-moves on an Apple silicon Mac, that takes about 10 ms in Chromium and Firefox, and 36 ms in WebKit.</dd></div>
-        <div><dt>Safari</dt><dd>It leaves as much room as the plain text would need, so give the element a width.</dd></div>
-        <div><dt>Tested</dt><dd>Chromium, Firefox and WebKit.</dd></div>
-      </dl>
     </div>
     <div>
       <div class="code">
