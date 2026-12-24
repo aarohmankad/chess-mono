@@ -4,7 +4,7 @@
 
 A font that draws a chess board when you type a [FEN](https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation) string. Everything else you type is [Geist Mono](https://github.com/vercel/geist-font).
 
-There's also [a PGN font](#the-pgn-font), which plays through the moves of a game and draws where it's got to. [Try it here](https://aarohmankad.github.io/chess-mono/pgn.html).
+There's also [a PGN font](#the-pgn-font), which plays through the moves of a game and draws where it's got to. [Try it here](https://aarohmankad.github.io/chess-mono/).
 
 Drawing a board takes no JavaScript. The logic is OpenType substitution rules and the drawing is a colour table, all inside the font file. The text underneath stays FEN, so you can still copy it, search it or paste it anywhere.
 
@@ -87,7 +87,7 @@ One click then selects the whole board, and copying gives the whole placement.
 
 Browsers ignore that inside a text box. For those, [select-board.js](select-board.js) is a small optional script that does the same for any `<textarea class="fen">` or `<textarea class="pgn">`.
 
-**[See it live](https://aarohmankad.github.io/chess-mono/)**, or open [examples/index.html](examples/index.html), a plain page with all of this working, with a box to type in.
+**[See it live](https://aarohmankad.github.io/chess-mono/fen.html)**, or open [examples/index.html](examples/index.html), a plain page with all of this working, with a box to type in.
 
 ## What draws a board
 
