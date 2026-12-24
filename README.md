@@ -122,6 +122,31 @@ There's no JavaScript here either, and the text stays [PGN](https://en.wikipedia
 
 [examples/pgn.html](examples/pgn.html) has a box to type in.
 
+### Clicking through a game
+
+A font can't tell where you click, so this part takes a small script. Add `data-step` to the board, and give it a width:
+
+```html
+<div class="pgn" style="width: 4.8em" data-step>1. e4 e5 2. Nf3 Nc6 3. Bb5 a6</div>
+<script src="step-game.js"></script>
+```
+
+With npm, `import "chess-mono/step-game.js"` does the same.
+
+Click the right half for the next move and the left half for the previous one, or use the arrow keys, Home and End. It starts at the last move, or wherever `data-move` says: `data-move="0"` is the starting position, which needs the FEN font too. Copying always gives the whole game.
+
+To add your own buttons, or a board that wasn't there when the page loaded, ask for its controller:
+
+```js
+const game = StepGame.for(document.querySelector(".pgn"));
+game.next();
+game.previous();
+game.move = 12;             // half-moves, so this is after Black's sixth
+game.load("1. d4 Nf6");     // a different game
+```
+
+The board fires a `step` event after every change, with `move` and `total` in its `detail`.
+
 ### What it understands
 
 - Every kind of move: captures, castling (`O-O` or `0-0`), promotion, en passant, and hints like `Nbd2`, `R1e2` and `Qh4e1`. `+`, `#`, `!` and `?` are allowed but not checked.

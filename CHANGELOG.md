@@ -4,6 +4,8 @@
 
 - The board draws a rank at a time, as you type the slash after each one. It used to wait for the whole board.
 - Add Chess Mono PGN, a second font that plays through the moves of a game and draws the board.
+- `step-game.js` lets you click through a game, or use the arrow keys.
+- `select-board.js` works on PGN boards too.
 
 ## 0.1.0
 

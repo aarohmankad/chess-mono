@@ -5,7 +5,7 @@
 //
 //   <div class="pgn board" data-step>1. e4 e5 2. Nf3 Nc6</div>
 
-const StepGame = (() => {
+const StepGame = typeof document !== "undefined" && (() => { // does nothing on a server
   const PGN = '"Chess Mono PGN"';
   const FEN = '"Chess Mono FEN"';
   const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
@@ -356,4 +356,4 @@ const StepGame = (() => {
   return { for: controllerFor };
 })();
 
-window.StepGame = StepGame;
+if (StepGame) window.StepGame = StepGame;
