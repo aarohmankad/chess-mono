@@ -1,7 +1,4 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/hero-dark.png">
-  <img src="images/hero-light.png" width="830" alt="A chess board with drawn pieces, followed by the text w KQkq - 4 4. Under it is the same FEN string in plain Geist Mono.">
-</picture>
+<img src="images/hero.png" width="100%" alt="On the left, a FEN string in plain letters, one rank to a row. On the right, the chess board that the same string turns into, with each rank lined up beside its text.">
 
 # Chess Mono
 
