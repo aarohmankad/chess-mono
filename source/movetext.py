@@ -8,7 +8,7 @@ When a move is complete, its last character is followed by a block of extra glyp
 block(). They belong to that character, so copying the text isn't affected.
 """
 
-from replay import FILES, RANKS, SQUARES, block, kinds, opening, tail
+from replay import FILES, PARTS, RANKS, SQUARES, block, kinds, opening, tail
 from rules import glyph_class, lookup, run, seeing, swap, sweep
 
 SIDES = "WB"
@@ -76,7 +76,7 @@ class Parser:
         self.plain = {}  # {state glyph: the character's own glyph}
         self.states = {}  # {(state, side): its glyphs}
         self.brackets = {}  # {(state, side): glyphs}, for the brackets around comments
-        self.comment = ["comment", "comment1", "comment2", "comment3"]  # number: spaces so far
+        self.comment_gaps = [self.state(" ", f"inside{number}", "W") for number in (1, 2, 3)]
         self.raw = sorted(set(font.characters.values()))
 
     # Glyphs
@@ -141,7 +141,7 @@ class Parser:
     def start_rules(self):
         """A game starts at 1. but not in the middle of a word, a number or a link."""
         one, dot = self.font.glyphs("1.")
-        before = [*self.wordish(), *self.plain, *self.comment]
+        before = [*self.wordish(), *self.plain, "comment"]
         return [
             f"ignore sub {glyph_class(before)} {one}' {dot};",
             f"sub {one}' {dot} by {self.state('1', 'first', 'W')};",
@@ -150,24 +150,26 @@ class Parser:
     def wordish(self):
         return [*self.font.letters_and_digits(), *self.font.glyphs("/-_.")]
 
-    # Comments. The characters stay as they are, each followed by a marker.
+    # Comments. The characters stay as they are, each followed by a marker. Spaces don't get one,
+    # because WebKit would make it as wide as the space.
 
     def inside(self):
         states = [f"brace{depth}" for depth in (0, *DEPTHS)] + [f"paren{d}" for d in DEPTHS]
         return self.all(*states)
 
     def comment_rules(self):
-        marks = self.comment
         space = self.font.glyph(" ")
         brackets = self.font.glyphs("{}()")
         letters = [glyph for glyph in self.raw if glyph != space and glyph not in brackets]
-        inside = [*marks, *self.inside()]
+        within = ["comment", *self.inside()]
+        anywhere = glyph_class([*within, *self.comment_gaps])
+        one, two, three = self.comment_gaps
         return [
-            run(brackets, "bracket", before=glyph_class(inside)),
-            run(letters, "note0", before=glyph_class(inside)),
-            run([space], "note3", before=marks[2]),
-            run([space], "note2", before=marks[1]),
-            run([space], "note1", before=glyph_class([marks[0], *self.inside()])),
+            run(brackets, "bracket", before=anywhere),
+            run(letters, "addComment", before=anywhere),
+            f"sub {two} {space}' by {three};",
+            f"sub {one} {space}' by {two};",
+            f"sub {glyph_class(within)} {space}' by {one};",
         ]
 
     def bracket_rules(self):
@@ -192,17 +194,14 @@ class Parser:
         braces = self.all(*[f"brace{depth}" for depth in (0, *DEPTHS)])
         parens = self.all(*[f"paren{depth}" for depth in DEPTHS])
         if braces and parens:
-            rules.append(run(self.font.glyphs("{()"), "note0", before=glyph_class(braces)))
-            rules.append(run(self.font.glyphs("}"), "note0", before=glyph_class(parens)))
+            rules.append(run(self.font.glyphs("{()"), "addComment", before=glyph_class(braces)))
+            rules.append(run(self.font.glyphs("}"), "addComment", before=glyph_class(parens)))
         return rules
 
     def comment_lookups(self, bracket_rules):
-        space = self.font.glyph(" ")
-        letters = [glyph for glyph in self.raw if glyph != space]
-        lookups = [("note0", sweep("note0", *(f"sub {g} by {g} comment;" for g in letters)))]
-        for count, mark in enumerate(self.comment[1:], 1):
-            name = f"note{count}"
-            lookups.append((name, sweep(name, f"sub {space} by {space} {mark};")))
+        letters = [glyph for glyph in self.raw if glyph != self.font.glyph(" ")]
+        adding = (f"sub {glyph} by {glyph} comment;" for glyph in letters)
+        lookups = [("addComment", sweep("addComment", *adding))]
         seen = [*self.inside(), *self.all("shut")]
         lookups.append(("bracket", seeing("bracket", seen, *bracket_rules)))
         return lookups
@@ -223,11 +222,12 @@ class Parser:
 
         more = [*self.all("toFile", "takes"), *self.wordish()]
         first = self.all("first")
+        tails = [f"tail.{part}" for part in range(PARTS)]
         return [
             *adders,
             ("setOut", sweep("setOut", f"sub maybe by {' '.join(opening())};")),
             ("isFirst", seeing("isFirst", [*first, "head", "maybe"],
-                run(["maybe"], "setOut", before=glyph_class(first)), "sub maybe' by done;")),
+                run(["maybe"], "setOut", before=glyph_class(first)), "sub maybe' by gone;")),
         ], [
             sweep(
                 "findMoves",
@@ -243,9 +243,19 @@ class Parser:
                     for side in SIDES
                 ),
             ),
-            sweep("addTails", f"sub tail by {' '.join(tail())};"),
+            seeing(
+                "countTails",
+                ["tail", *tails],
+                *(f"sub {old} tail' by {new};" for old, new in zip(tails, [*tails[1:], tails[0]])),
+                f"sub tail' by {tails[0]};",
+            ),
+            sweep(
+                "addTails",
+                *(f"sub {name} by {' '.join(tail(part))};" for part, name in enumerate(tails)),
+            ),
             sweep("addStart", run(["maybe"], "isFirst")),
             sweep("squares", *self.squares()),
+            sweep("noHint", "sub [gone fromFile fromRank] by NULL;"),
         ]  # fmt: skip
 
     def shapes(self, kind, side):
@@ -312,16 +322,16 @@ class Parser:
         character after them moves back by the same amount.
         """
         spaces = {name: f"hiddenGap{n}" for n, gap in enumerate(GAPS, 1) for name in self.all(gap)}
+        spaces |= {name: f"hiddenGap{n}" for n, name in enumerate(self.comment_gaps, 1)}
         firsts = {name: "hiddenFirst" for name in self.all("first")}  # the game before stops here
         suffix = self.all(*SUFFIX)
         letters = [name for name in self.plain if name not in {*spaces, *firsts, *suffix}]
-        notes = {name: f"hiddenNote{n}" for n, name in enumerate(self.comment)}
-        become = {**{name: "hidden" for name in [*letters, *suffix]}, **spaces, **firsts, **notes}
+        become = {**{name: "hidden" for name in [*letters, *suffix]}, **spaces, **firsts, "comment": "hiddenComment"}
         raw = [glyph for glyph in self.raw if glyph != self.font.glyph(" ")]
         good = ["good", "past"]
-        hidden = ["hidden", *dict.fromkeys(spaces.values()), *notes.values()]
+        hidden = ["hidden", *dict.fromkeys(spaces.values()), "hiddenComment"]
         gaps = [
-            f"sub [hiddenGap{n} hiddenNote{n}] hidden' by hidden.{n};" for n in range(1, len(GAPS) + 1)
+            f"sub hiddenGap{n} hidden' by hidden.{n};" for n in range(1, len(GAPS) + 1)
         ]
         flags = seeing("x", [*good, "bad", *become, *hidden, "hiddenFirst"]).split("\n")[1]
         return [
@@ -337,7 +347,7 @@ class Parser:
                 f"rsub [{' '.join(become)}]' {glyph_class([*good, *hidden])} "
                 f"by [{' '.join(become.values())}];",
             ),
-            sweep("hideNotes", f"sub {glyph_class(raw)}' {glyph_class(notes.values())} by hidden;"),
+            sweep("hideNotes", f"sub {glyph_class(raw)}' hiddenComment by hidden;"),
             sweep("closeGaps", *gaps, "sub hidden' by hidden.0;"),
             sweep("restore", swap([*self.plain.items(), ("hiddenFirst", "hidden.0"),
                 *((name, self.font.glyph(" ")) for name in dict.fromkeys(spaces.values()))])),

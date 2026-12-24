@@ -181,27 +181,24 @@ def shape(text, **features):
 
 def read(text):
     """The boards drawn, the text left showing after the last one, and how far along it starts."""
-    boards, squares, end, wide = [], [], 0, 0
+    boards, squares, after, wide, ends_at = [], [], 0, 0, 0
     glyphs = shape(text)
     for index, (name, _, width) in enumerate(glyphs):
         wide += width
         if name.startswith("draw."):
             _, square, piece = name.split(".")
             squares.append((square, piece))
-        if name.startswith("draw.h1."):
+        if name == "end":
             boards.append(placement(squares))
-            squares, end = [], index + 1
-            ends_at = wide
+            squares, after, ends_at = [], index + 1, wide
     if not boards:
         return [], glyphs, 0
-    shown = [(name, width) for name, _, width in glyphs[end:] if not name.startswith("hidden")]
+    shown = [(name, width) for name, _, width in glyphs[after:] if not name.startswith("hidden")]
     return boards, shown, ends_at
 
 
 def placement(squares):
-    assert [square for square, _ in squares] == [
-        file + rank for rank in "87654321" for file in "abcdefgh"
-    ], "the board isn't 64 squares in order"
+    assert len(squares) == len(dict(squares)) == 64, "a square is missing or drawn twice"
     board = chess.Board(None)
     for square, piece in squares:
         if piece != "0":
