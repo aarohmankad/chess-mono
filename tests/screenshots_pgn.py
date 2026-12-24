@@ -25,7 +25,7 @@ PAGE = """<!DOCTYPE html><meta charset="utf-8">
   @font-face {{ font-family: "Geist Chess PGN"; src: url("{font}"); }}
   @font-palette-values --dark {{ font-family: "Geist Chess PGN"; base-palette: 1; }}
   body {{ margin: 24px; background: {page}; color: {ink}; }}
-  .pgn {{ font-family: "Geist Chess PGN"; line-height: 5.2; white-space: nowrap; {palette} }}
+  .pgn {{ font-family: "Geist Chess PGN"; line-height: 5.2; white-space: pre; {palette} }}
   div {{ font-size: {size}px; overflow: hidden; }}
   textarea {{ font-size: 28px; width: 640px; height: 170px; background: none; color: inherit; }}
 </style>
@@ -33,34 +33,27 @@ PAGE = """<!DOCTYPE html><meta charset="utf-8">
 <textarea class="pgn" id="box">{text}</textarea>
 """
 
-# Setting the text and asking for its size makes the browser shape all of it.
-TIMING = """text => {
-  const box = document.getElementById("pgn");
+# Asking where the last character is makes any browser shape the whole line. With a board and a
+# space before it, it should be nine characters along. (WebKit measures a whole line another way.)
+MEASURE = """texts => {
+  const box = document.createElement("div");
+  box.style.fontSize = "20px";
+  document.getElementById("pgn").replaceChildren(box);
+  const range = document.createRange();
   const times = [];
-  for (let round = 0; round < 5; round++) {
+  let missing = 0;
+  for (const text of texts) {
     box.textContent = "";
     box.offsetWidth;
     const start = performance.now();
-    box.textContent = text + " ".repeat(round);
-    const range = document.createRange();
-    range.selectNodeContents(box);
-    range.getBoundingClientRect();
+    box.textContent = text + " z";
+    range.setStart(box.firstChild, text.length + 1);
+    range.setEnd(box.firstChild, text.length + 2);
+    const along = range.getBoundingClientRect().left - box.getBoundingClientRect().left;
     times.push(performance.now() - start);
+    if (Math.abs(along - 108) > 1) missing++;
   }
-  return times.sort((a, b) => a - b)[2];
-}"""
-
-
-# How many of these texts aren't exactly one board wide? Only for browsers that measure all of a
-# line at once, which WebKit doesn't.
-ALL_DRAWN = """texts => {
-  const box = document.createElement("span");
-  document.getElementById("pgn").replaceChildren(box);
-  box.style.fontSize = "10px";
-  return texts.filter(text => {
-    box.textContent = text;
-    return Math.abs(box.getBoundingClientRect().width - 48) > 0.5;
-  }).length;
+  return {missing, time: times.sort((a, b) => a - b)[times.length >> 1]};
 }"""
 
 
@@ -103,7 +96,7 @@ def check(name):
                 if wrong:
                     problems.append(f"{text[:30]!r}... at {size}px: {len(wrong)} wrong squares")
         times = [timing(page, plies) for plies in LENGTHS]
-        missing = out_of_steps(page) if kind != "webkit" else 0
+        missing = out_of_steps(page)
         if missing:
             problems.append(f"{missing} tightly written positions aren't drawn")
         page.close()
@@ -129,13 +122,14 @@ def out_of_steps(page):
         for index, move in enumerate(moves):
             text += f"{index // 2 + 1}.{move}" if index % 2 == 0 else f" {move} "
             texts.append(text.strip())
-        failed += page.evaluate(ALL_DRAWN, texts)
+        failed += page.evaluate(MEASURE, texts)["missing"]
     return failed
 
 
 def timing(page, plies):
     moves = [("Nf3", "Nf6", "Ng1", "Ng8")[index % 4] for index in range(plies)]
-    return page.evaluate(TIMING, san_text(moves))
+    text = san_text(moves)
+    return page.evaluate(MEASURE, [text + "!" * extra for extra in range(5)])["time"]
 
 
 def show(page, text, size, colours, name):
