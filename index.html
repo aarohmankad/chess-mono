@@ -111,6 +111,7 @@ header nav a { text-decoration: none; padding-block: 10px; }
 .use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
 .use .actions { margin-top: 28px; }
 .code { background: var(--deep); border-radius: 8px; }
+.code + .code { margin-top: 12px; }
 .code div { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 0 20px; font-size: 14px; color: var(--quiet); }
 pre { padding: 8px 20px 20px; overflow-x: auto; font: 15px/1.65 "Chess Mono FEN", ui-monospace, monospace; font-feature-settings: "calt" 0; }
 dl { margin-top: 40px; }
@@ -220,9 +221,9 @@ footer p { max-width: 90ch; }
   <div class="wrap use">
     <div>
       <h2>Add the font, set the line height, done.</h2>
-      <p style="color:var(--quiet)">There's no script to load. The rules that read the position and the pieces themselves are all in the font file.</p>
+      <p style="color:var(--quiet)">Install it from npm, or link to it from a page with no build step. The rules that read the position and the pieces themselves are all in the font, so there's no script to run.</p>
       <div class="actions">
-        <a class="button main" href="fonts/woff2/ChessMonoFEN.woff2" download>Download WOFF2</a>
+        <a class="button main" href="https://www.npmjs.com/package/chess-mono">chess-mono on npm</a>
         <a class="button" href="https://github.com/aarohmankad/chess-mono">Read the docs</a>
       </div>
       <dl>
@@ -232,14 +233,18 @@ footer p { max-width: 90ch; }
         <div><dt>Tested</dt><dd>Chromium, Firefox and WebKit.</dd></div>
       </dl>
     </div>
+    <div>
     <div class="code">
-      <div><span>style.css</span><button class="small" id="copy-css" type="button">Copy CSS</button></div>
-<pre id="css">@font-face {
-  font-family: "Chess Mono FEN";
-  src: url("ChessMonoFEN.woff2") format("woff2");
-}
-
-.fen {
+      <div><span>Terminal</span><button class="small" data-copy="install" type="button">Copy command</button></div>
+<pre id="install">npm install chess-mono</pre>
+    </div>
+    <div class="code">
+      <div><span>app.js</span><button class="small" data-copy="import" type="button">Copy import</button></div>
+<pre id="import">import "chess-mono";</pre>
+    </div>
+    <div class="code">
+      <div><span>style.css</span><button class="small" data-copy="css" type="button">Copy CSS</button></div>
+<pre id="css">.fen {
   font-family: "Chess Mono FEN", monospace;
   font-size: 40px;
   line-height: 5.2;    /* boards are 4.8em tall */
@@ -253,6 +258,11 @@ footer p { max-width: 90ch; }
 }
 
 .fen { font-palette: --walnut; }</pre>
+    </div>
+    <div class="code">
+      <div><span>Or, with no build step</span><button class="small" data-copy="link" type="button">Copy HTML</button></div>
+<pre id="link">&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chess-mono@0.1/chess-mono.css"&gt;</pre>
+    </div>
     </div>
   </div>
 </section>
@@ -397,7 +407,9 @@ footer p { max-width: 90ch; }
   board.addEventListener("click", () => { if (board.classList.contains("text")) box.focus(); });
   $("#type").addEventListener("click", typeOut);
   $("#copy").addEventListener("click", (event) => copy(event.currentTarget, box.value));
-  $("#copy-css").addEventListener("click", (event) => copy(event.currentTarget, $("#css").textContent));
+  for (const button of document.querySelectorAll("[data-copy]")) {
+    button.addEventListener("click", () => copy(button, document.getElementById(button.dataset.copy).textContent));
+  }
   for (const choice of document.querySelectorAll("[name=colour]")) {
     choice.addEventListener("change", () => { board.style.fontPalette = choice.value; });
     if (choice.checked) board.style.fontPalette = choice.value;
