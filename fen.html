@@ -110,14 +110,11 @@ header nav a { text-decoration: none; padding-block: 10px; }
 
 .use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
 .use .actions { margin-top: 28px; }
+@media (min-width: 961px) { .use > :first-child { position: sticky; top: 48px; } }
 .code { background: var(--deep); border-radius: 8px; }
 .code + .code { margin-top: 12px; }
 .code div { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 0 20px; font-size: 14px; color: var(--quiet); }
 pre { padding: 8px 20px 20px; overflow-x: auto; font: 15px/1.65 "Chess Mono FEN", ui-monospace, monospace; font-feature-settings: "calt" 0; }
-dl { margin-top: 40px; }
-dl div { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: 16px; padding-block: 12px; border-top: 1px solid var(--line); }
-dt { color: var(--green); }
-dd { color: var(--quiet); }
 footer { padding-block: 32px 48px; background: var(--deep); font-size: 14px; color: var(--quiet); }
 footer p { max-width: 90ch; }
 
@@ -227,12 +224,6 @@ footer p { max-width: 90ch; }
         <a class="button main" href="https://www.npmjs.com/package/chess-mono">chess-mono on npm</a>
         <a class="button" href="https://github.com/aarohmankad/chess-mono">Read the docs</a>
       </div>
-      <dl>
-        <div><dt>Copy</dt><dd>Copying, searching and screen readers all get the FEN, not a picture.</dd></div>
-        <div><dt>Legality</dt><dd>It checks the squares add up, not the rules of chess. Nine kings is fine.</dd></div>
-        <div><dt>Editing</dt><dd>You can't see the cursor inside a drawn board. Show the text beside it, as this page does.</dd></div>
-        <div><dt>Tested</dt><dd>Chromium, Firefox and WebKit.</dd></div>
-      </dl>
     </div>
     <div>
     <div class="code">
