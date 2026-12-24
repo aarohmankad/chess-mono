@@ -1,0 +1,14 @@
+@font-face { font-family: "Geist Chess"; src: url("../fonts/woff2/GeistChess.woff2") format("woff2"); }
+
+/* The font has a light palette (0) and a dark one (1). */
+@font-palette-values --dark { font-family: "Geist Chess"; base-palette: 1; }
+
+.fen {
+  font-family: "Geist Chess", monospace;
+  font-size: 40px;
+  line-height: 5.2;        /* the board is 4.8em tall */
+  white-space: nowrap;     /* a FEN split across lines can't draw */
+  letter-spacing: normal;  /* anything else turns the font off */
+}
+
+@media (prefers-color-scheme: dark) { .fen { font-palette: --dark; } }

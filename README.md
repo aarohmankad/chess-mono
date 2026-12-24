@@ -1,0 +1,100 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/hero-dark.png">
+  <img src="images/hero-light.png" width="830" alt="A chess board with drawn pieces, followed by the text w KQkq - 4 4. Under it is the same FEN string in plain Geist Mono.">
+</picture>
+
+# Geist Chess
+
+A font that draws a chess board when you type a [FEN](https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation) string. It's a version of [Geist Mono](https://github.com/vercel/geist-font).
+
+There's no JavaScript. The logic is OpenType substitution rules and the drawing is a colour table, all inside the font file. The text underneath stays FEN, so you can still copy it, search it or paste it anywhere.
+
+It started from [Smart Fonts](https://github.com/blakecyze/smart-fonts) by Blake Cyze, and uses a cut-down version of its engine. It isn't an official Vercel font.
+
+## Use
+
+Download the [ttf](fonts/ttf/GeistChess.ttf) to install it, or the [woff2](fonts/woff2/GeistChess.woff2) for a website:
+
+```css
+@font-face {
+  font-family: "Geist Chess";
+  src: url("GeistChess.woff2") format("woff2");
+}
+
+.fen {
+  font-family: "Geist Chess", monospace;
+  font-size: 40px;
+  line-height: 5.2;        /* the board is 4.8em tall */
+  white-space: nowrap;     /* a FEN split across lines can't draw */
+  letter-spacing: normal;  /* anything else turns the font off */
+}
+```
+
+```html
+<div class="fen">r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4</div>
+```
+
+There's a second palette for dark pages:
+
+```css
+@font-palette-values --dark { font-family: "Geist Chess"; base-palette: 1; }
+
+@media (prefers-color-scheme: dark) { .fen { font-palette: --dark; } }
+```
+
+[examples/index.html](examples/index.html) has all of this working, with a box to type in.
+
+## What draws a board
+
+The first part of a FEN string, the piece placement: 8 ranks with slashes between them, each adding up to exactly 8 files. Until it's complete and correct, it looks like ordinary Geist Mono. It snaps into a board on the last character, and back to text if you delete one.
+
+It can't have a letter, digit, `/`, `-`, `_` or `.` right before it, or a letter, digit or `/` right after it. That keeps boards out of links and file paths.
+
+It doesn't check that the position is legal, so you can have nine kings.
+
+## Use your own pieces
+
+The icons are the SVG files in [icons](icons), one per piece, and both colours share a drawing. Edit them or swap them, then [build](#build) the font again.
+
+Each is 600 by 600, which is one square of the board, with two groups:
+
+- `<g id="body">` is the silhouette. Overlapping shapes are merged.
+- `<g id="lines">` is for details, like the knight's eye. They're cut out, so the outline colour shows through.
+
+Use filled shapes, because strokes and transforms are ignored. The font adds its own outline, up to 34 units past the body, so leave that much room at the edges. The colours are in `PALETTES` in [source/chess.py](source/chess.py).
+
+## Limits
+
+- It needs a tall line height, or the board covers the lines around it.
+- You can't see the caret inside a drawn board, because its characters have no width. Editing with the keyboard still works. `font-feature-settings: "calt" 0` shows the text.
+- Any letter spacing other than 0 turns the board off.
+- Screen readers read the raw FEN, so add a label if that matters.
+- Apps without colour font support show a frame and plain pieces, with no squares.
+
+I've tested it in Chromium, Firefox and WebKit, but not in desktop apps.
+
+## How it works
+
+Font rules can't count, but a glyph can stand for a number. Every FEN character has a copy for each place it could end up, so there's one knight for "third rank, third file" and another for the square beside it. Four passes do the rest:
+
+1. Going forwards, each character looks at the one before it and becomes the copy for the next place along. If nothing fits, the chain stops.
+2. If a character reaches the last file of the last rank, the string is a whole board.
+3. Going backwards from there, every character becomes its drawn version.
+4. Anything left over goes back to being a plain letter.
+
+The drawn glyphs have no width, apart from the last one, which is as wide as the board. So they all start from the same place, and each piece is already drawn at the right offset. The first character paints the squares.
+
+## Build
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python source/build.py
+.venv/bin/python tests/test_font.py
+```
+
+`tests/screenshots.py` takes pictures in all three browsers and checks that copying gives the FEN back. It needs `.venv/bin/playwright install` first.
+
+## Licence
+
+[SIL Open Font License 1.1](LICENSE), the same as Geist and Smart Fonts. The piece icons are original, and under the same licence.

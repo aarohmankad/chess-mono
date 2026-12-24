@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Geist Chess</title>
+    <link rel="stylesheet" href="geist-chess.css">
+    <style>
+      :root { color-scheme: light dark; --page: #fff; --ink: #1c2430; --quiet: #5b6579; --line: #d3dbe8; }
+      @media (prefers-color-scheme: dark) { :root { --page: #10151d; --ink: #e9ecf1; --quiet: #b9c1cf; --line: #333b4a; } }
+
+      body { max-width: 52rem; margin: 4rem auto; padding: 0 1.25rem; background: var(--page); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+      h1 { margin: 0; font-size: 1.5rem; }
+      h2 { margin: 3rem 0 0.5rem; font-size: 1rem; }
+      p { margin: 0.25rem 0 1.5rem; color: var(--quiet); }
+      label { display: block; margin: 2rem 0 0.5rem; }
+      textarea { box-sizing: border-box; display: block; width: 100%; height: calc(5.2em + 2.5rem); padding: 0.5rem 1.25rem; border: 1px solid var(--line); border-radius: 0.75rem; background: none; color: inherit; resize: vertical; }
+      textarea.fen { font-size: clamp(20px, 7vw, 64px); }
+      .games { display: flex; flex-wrap: wrap; gap: 1.5rem 2rem; }
+      figure { margin: 0; }
+      figcaption { color: var(--quiet); font-size: 0.875rem; }
+      .sentence { overflow-x: auto; color: inherit; font-size: 28px; }
+    </style>
+  </head>
+  <body>
+    <h1>Geist Chess</h1>
+    <p>Every board here is ordinary text in a font. Select one and copy it, and you get the FEN back.</p>
+
+    <label for="try">Byrne against Fischer, 1956, just before the queen sacrifice. Delete a character, then put it back.</label>
+    <textarea id="try" class="fen" spellcheck="false" autocapitalize="off" autocomplete="off">r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17</textarea>
+
+    <h2>More positions</h2>
+    <div class="games">
+      <figure><div class="fen">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR</div><figcaption>The start</figcaption></figure>
+      <figure><div class="fen">r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR</div><figcaption>Scholar's mate</figcaption></figure>
+      <figure><div class="fen">1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5</div><figcaption>Morphy's Opera Game</figcaption></figure>
+    </div>
+
+    <h2>In a sentence</h2>
+    <p class="fen sentence">With White to move, 8/8/8/8/8/4k3/4p3/4K3 is stalemate.</p>
+  </body>
+</html>
