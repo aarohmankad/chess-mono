@@ -85,7 +85,7 @@ def check(name):
     return not problems
 
 
-def wrong_squares(file, box, size, scale):
+def wrong_squares(file, box, size, scale, ranks=RANKS):
     """Squares that look empty and shouldn't, or the other way round.
 
     Pieces are the only thing with near-white or near-black in the middle of a square.
@@ -94,7 +94,7 @@ def wrong_squares(file, box, size, scale):
     square = 0.6 * size * scale
     left = box["x"] * scale
     top = (box["y"] + box["height"] / 2) * scale - 4 * square
-    rows = [re.sub(r"\d", lambda gap: " " * int(gap[0]), row) for row in RANKS]
+    rows = [re.sub(r"\d", lambda gap: " " * int(gap[0]), row) for row in ranks]
     wrong = []
     for rank, row in enumerate(rows):
         for file_, piece in enumerate(row):

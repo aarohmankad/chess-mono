@@ -38,11 +38,15 @@ LATIN = [
 
 
 class Font:
-    def __init__(self, family, about, palettes):
-        """palettes is a list of {colour name: "#rrggbb"}, all with the same names."""
+    def __init__(self, family, about, palettes, tables=("GSUB",)):
+        """palettes is a list of {colour name: "#rrggbb"}, all with the same names.
+
+        tables is what the rules are for. GSUB swaps glyphs, GPOS moves them and GDEF sorts them.
+        """
         self.font = load_base()
         self.family = family
         self.about = about
+        self.tables = tables
         self.palettes = palettes
         self.colours = {name: index for index, name in enumerate(palettes[0])}
         self.characters = self.font.getBestCmap()  # {code point: glyph name}
@@ -116,7 +120,7 @@ class Font:
         self.font["glyf"].setGlyphOrder(self.glyph_order)
         self.font["maxp"].numGlyphs = len(self.glyph_order)
         rules = "\n".join([LANGUAGES, *self.rules])
-        addOpenTypeFeaturesFromString(self.font, rules, tables=["GSUB"])
+        addOpenTypeFeaturesFromString(self.font, rules, tables=self.tables)
         self.write_colours()
         self.write_names()
         self.font["post"].formatType = 3.0  # leaves the glyph names out, which saves space
