@@ -11,10 +11,12 @@
   font-family: "Chess Mono PGN", monospace;
   font-size: 40px;
   line-height: 5.2;
-  white-space: pre;        /* nowrap isn't enough in Safari if there are double spaces */
+  white-space: nowrap;     /* the whole game has to be on one line */
   letter-spacing: normal;
   overflow: hidden;        /* Safari leaves room for all the hidden text */
 }
+
+textarea.pgn { white-space: pre; }
 
 /* Goes on an element with just the board in it. One click selects all of it. */
 .board {

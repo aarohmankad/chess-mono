@@ -15,7 +15,8 @@ const StepGame = typeof document !== "undefined" && (() => { // does nothing on 
   // Reading the text. This follows source/movetext.py, but it only finds where moves end. The font
   // decides if they're legal.
   const GAME = /(?<![\p{L}\p{N}\/_.-])1\./u;
-  const SKIPPED = / +|\d+\.+|\$\d*|\{[^}\t\n\f\r]*\}/y;
+  const TAGS = /^\s*(?:\[\w+\s+"(?:\\.|[^"\\])*"\]\s*)+(?=1\.)/u; // like [White "Someone"]
+  const SKIPPED = /\s+|\d+\.+|\$\d*|\{[^}]*\}/y;
   // Without a + or # or so on, a move can't have a letter, a digit or one of / _ . - right after it.
   const MOVE =
     /(?:[O0]-[O0](?:-[O0])?|[NBRQK][a-h]?[1-8]?x?[a-h][1-8]|[a-h](?:x[a-h])?(?:[2-7]|[18]=[NBRQ]))(?:[+#][!?]*|[!?]+|(?![\p{L}\p{N}\/_.-]))/uy;
@@ -34,16 +35,26 @@ const StepGame = typeof document !== "undefined" && (() => { // does nothing on 
         if (!comment) return -1;
         at += comment.length - 1;
       }
-      if (/[\t\n\f\r]/.test(text[at])) return -1;
       if (text[at] === "(") depth++;
       if (text[at] === ")" && --depth === 0) return at + 1;
     }
     return -1;
   }
 
+  // Where the first move's number is, or -1. A game with a FEN tag doesn't start from the usual
+  // position, so the font can't play it.
+  function gameStart(text) {
+    const tags = text.match(TAGS)?.[0] ?? "";
+    if (/\[FEN\s/.test(tags)) return -1;
+    return tags.length || text.search(GAME);
+  }
+
+  // The font needs a game on one line, and Safari needs its spaces one at a time.
+  const oneLine = (text) => text.replace(/\s+/g, " ");
+
   function readMoves(text) {
     const moves = [];
-    let at = text.search(GAME);
+    let at = gameStart(text);
     while (at >= 0 && at < text.length) {
       const skipped = matchAt(SKIPPED, text, at);
       if (skipped) {
@@ -81,8 +92,8 @@ const StepGame = typeof document !== "undefined" && (() => { // does nothing on 
   function goodMoves(text) {
     const moves = readMoves(text);
     if (!drawsGame("1. e4")) return moves; // the font isn't here, or not yet, so we can't ask
-    const from = text.search(GAME);
-    const good = (count) => drawsGame(text.slice(from, moves[count - 1].end));
+    const from = gameStart(text);
+    const good = (count) => drawsGame(oneLine(text.slice(from, moves[count - 1].end)));
     let [low, high] = [0, moves.length];
     let middle = high; // nearly always, they're all good
     while (low < high) {
@@ -132,6 +143,7 @@ const StepGame = typeof document !== "undefined" && (() => { // does nothing on 
     #font; // what the element's own style says, if anything
     #text;
     #move;
+    #from; // where the board starts in the text we show
 
     constructor(element) {
       this.#element = element;
@@ -216,8 +228,12 @@ const StepGame = typeof document !== "undefined" && (() => { // does nothing on 
     #render() {
       const element = this.#element;
       const atStart = this.moves.length > 0 && this.#move === 0;
-      if (atStart) this.#node.data = this.#text.slice(0, this.#text.search(GAME)) + START;
-      else this.#node.data = this.#text.slice(0, this.moves[this.#move - 1]?.end);
+      const last = this.moves[this.#move - 1];
+      const from = gameStart(this.#text);
+      const before = TAGS.test(this.#text) ? "" : oneLine(this.#text.slice(0, from)); // not the tags
+      if (atStart) this.#node.data = before + START;
+      else this.#node.data = last ? before + oneLine(this.#text.slice(from, last.end)) : this.#text;
+      this.#from = before.length;
       if (this.#node.parentNode !== element || element.childNodes.length > 1) {
         element.replaceChildren(this.#node);
       }
@@ -239,9 +255,8 @@ const StepGame = typeof document !== "undefined" && (() => { // does nothing on 
     #half(clientX) {
       if (!this.moves.length) return 0;
       const range = document.createRange();
-      const from = this.#text.search(GAME);
-      range.setStart(this.#node, from);
-      range.setEnd(this.#node, from + 1);
+      range.setStart(this.#node, this.#from);
+      range.setEnd(this.#node, this.#from + 1);
       const width = BOARD_WIDTH * parseFloat(getComputedStyle(this.#element).fontSize);
       const across = (clientX - range.getBoundingClientRect().left) / width;
       if (across < 0 || across > 1) return 0;

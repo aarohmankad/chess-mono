@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chess Mono PGN</title>
-<meta name="description" content="A font that plays through the moves of a chess game and draws the board. No JavaScript, just a 55 KB font file.">
+<meta name="description" content="A font that plays through the moves of a chess game and draws the board. No JavaScript, just a 61 KB font file.">
 <meta name="theme-color" content="#302e2b">
 <meta property="og:title" content="Chess Mono PGN">
 <meta property="og:description" content="A font that plays through the moves of a chess game and draws the board.">
@@ -178,7 +178,7 @@ footer p { max-width: 90ch; }
       <h1>This chess board is a list of moves.</h1>
       <p class="lead">Chess Mono PGN is a font that plays the game in your text. Click the right half of the board for the next move, or the left half to go back.</p>
       <div class="actions">
-        <a class="button main" href="fonts/woff2/ChessMonoPGN.woff2" download>Download WOFF2, 55 KB</a>
+        <a class="button main" href="fonts/woff2/ChessMonoPGN.woff2" download>Download WOFF2, 61 KB</a>
         <a class="button" href="fonts/ttf/ChessMonoPGN.ttf" download>TTF</a>
       </div>
     </div>
@@ -277,13 +277,13 @@ footer p { max-width: 90ch; }
       <h2>Add the font and put a game in it.</h2>
       <p class="quiet">Drawing the board takes no JavaScript. The rules of chess and the pieces are all in the font file. If you only have positions, not games, use <a href="index.html">the FEN font</a>.</p>
       <div class="actions">
-        <a class="button main" href="fonts/woff2/ChessMonoPGN.woff2" download>Download WOFF2</a>
+        <a class="button main" href="https://www.npmjs.com/package/chess-mono">chess-mono on npm</a>
         <a class="button" href="https://github.com/aarohmankad/chess-mono#the-pgn-font">Read the docs</a>
       </div>
       <dl>
         <div><dt>Legality</dt><dd>It's strict. A move has to be legal and fit exactly one piece. Captures need their x and promotions their =. Anything after the last legal move stays as text.</dd></div>
         <div><dt>Not checked</dt><dd>Move numbers, and whether + and # are true.</dd></div>
-        <div><dt>One line</dt><dd>A line break ends the game, and tags like [White "Kasparov"] show as text. The box on this page takes both out for you.</dd></div>
+        <div><dt>One line</dt><dd>In a text box, a line break ends the game. Elsewhere, white-space: nowrap joins the lines. Safari also needs blank lines and double spaces taken out.</dd></div>
         <div><dt>Start</dt><dd>A game has to start with 1. and a move by White. Games from a set-up position don't work.</dd></div>
         <div><dt>Length</dt><dd>WebKit, which Safari uses, stops at about 10,000 characters and Firefox at about 32,000. Real games are nearly all shorter, but long comments count too.</dd></div>
         <div><dt>Speed</dt><dd>The whole game is played again each time the text changes. For 80 half-moves on an Apple silicon Mac, that takes about 10 ms in Chromium and Firefox, and 36 ms in WebKit.</dd></div>
@@ -293,18 +293,21 @@ footer p { max-width: 90ch; }
     </div>
     <div>
       <div class="code">
+        <div><span>Terminal</span><button class="small" data-copy="install" type="button">Copy command</button></div>
+<pre id="install" tabindex="0">npm install chess-mono</pre>
+      </div>
+      <div class="code">
+        <div><span>app.js</span><button class="small" data-copy="import" type="button">Copy import</button></div>
+<pre id="import" tabindex="0">import "chess-mono";</pre>
+      </div>
+      <div class="code">
         <div><span>style.css</span><button class="small" data-copy="css" type="button">Copy CSS</button></div>
-<pre id="css" tabindex="0">@font-face {
-  font-family: "Chess Mono PGN";
-  src: url("ChessMonoPGN.woff2") format("woff2");
-}
-
-.pgn {
+<pre id="css" tabindex="0">.pgn {
   font-family: "Chess Mono PGN", monospace;
   font-size: 40px;
   width: 4.8em;        /* boards are 4.8em wide */
   line-height: 5.2;    /* and 4.8em tall */
-  white-space: pre;    /* keep the game on one line */
+  white-space: nowrap; /* keep the game on one line */
   letter-spacing: normal;
   overflow: hidden;    /* Safari leaves extra room */
 }</pre>
@@ -313,11 +316,14 @@ footer p { max-width: 90ch; }
         <div><span>page.html</span><button class="small" data-copy="html" type="button">Copy HTML</button></div>
 <pre id="html" tabindex="0">&lt;div class="pgn"&gt;1. e4 e5 2. Nf3&lt;/div&gt;</pre>
       </div>
-      <p>Clicking through a game does need JavaScript, because a font can't tell where you click. This page uses a small script for that. It needs the FEN font too, to draw the starting position:</p>
+      <p>Clicking through a game does need JavaScript, because a font can't tell where you click. The package has a small script for that, which this page uses too. Add <code>data-step</code> to the board:</p>
+      <div class="code">
+        <div><span>app.js</span><button class="small" data-copy="import-step" type="button">Copy import</button></div>
+<pre id="import-step" tabindex="0">import "chess-mono/step-game.js";</pre>
+      </div>
       <div class="code">
         <div><span>page.html</span><button class="small" data-copy="step" type="button">Copy HTML</button></div>
-<pre id="step" tabindex="0">&lt;div class="pgn" data-step&gt;1. e4 e5 2. Nf3&lt;/div&gt;
-&lt;script src="<a href="step-game.js">step-game.js</a>"&gt;&lt;/script&gt;</pre>
+<pre id="step" tabindex="0">&lt;div class="pgn" data-step&gt;1. e4 e5 2. Nf3&lt;/div&gt;</pre>
       </div>
     </div>
   </div>
@@ -505,7 +511,7 @@ footer p { max-width: 90ch; }
     return [`${name} can't be played here.`];
   }
 
-  // PGN files have tags and line breaks, which the font can't read.
+  // The font can hide tags, but not if they have letters it doesn't know. So take them all out.
   function clean(text) {
     return text.replace(/^\s*\[\w+\s+".*"\]\s*$/gm, "").replace(/\s+/g, " ").trim();
   }

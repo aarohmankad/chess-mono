@@ -8,6 +8,7 @@ At the end it breaks the script in a few ways, to make sure that these checks no
 
 import io
 import json
+import re
 import sys
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
@@ -47,11 +48,13 @@ GAMES = [
     ("1. Nb1c3 e5", ["Nb1c3", "e5"]),
     ("1. e4 e5abc 2. Nf3", ["e4"]),
     ("1. e4=Q e5", ["e4"]),
-    ("1. e4 e5\n2. Nf3", ["e4", "e5"]),  # a line break ends the game
+    ("1. e4 e5\n2. Nf3", ["e4", "e5", "Nf3"]),
+    ('[Event "1. Liga 1. d4"]\r\n[White "Иван \\"Ivan\\""]\r\n\r\n1. e4 {[%clk 0:03:00]} 1... e5\r\n2. Nf3  Nc6 1-0', ["e4", "e5", "Nf3", "Nc6"]),
+    ('[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/8/4K2R w K - 0 1"]\n\n1. e4 e5', []),
     ("1. e4 {not finished e5", ["e4"]),
     ("1. e4 (1. d4 (1. c4 (1. b4 (1. a4)))) e5", ["e4"]),  # too deep
-    ("1. e4 {two\nlines} e5", ["e4"]),
-    ("1. e4 (1. d4 {two\nlines}) e5", ["e4"]),
+    ("1. e4 {two\nlines} e5", ["e4", "e5"]),
+    ("1. e4 (1. d4 {two\nlines}) e5", ["e4", "e5"]),
     ("1. e4 e5 2. Bxe5", ["e4", "e5"]),
     ("Hello", []),
     ("", []),
@@ -274,8 +277,15 @@ class Checks:
                 self.expect("start and end", text[move["start"] : move["end"]], move["san"])
                 turn = (move["number"], move["side"])
                 self.expect("turn", turn, (index // 2 + 1, ("white", "black")[index % 2]))
-            shown = text[: moves[-1]["end"]] if moves else text
+            shown = text
+            if moves:
+                shown = re.sub(r"\s+", " ", text[: moves[-1]["end"]])
+                shown = re.sub(r'^\[Event.*\] (?=1\. e4)', "", shown)
             self.expect("shown", self.page.locator("#game").text_content(), shown)
+            self.click(0.2)
+            self.expect(f"clicking back in {text!r}", self.move(), max(len(wanted) - 1, 0))
+            self.click(0.8)
+            self.expect(f"clicking on in {text!r}", self.move(), len(wanted))
 
     def copying(self):
         self.do(f"load({json.dumps(OPERA)})")

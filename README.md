@@ -83,7 +83,7 @@ A board is still a row of characters, and nearly all its width belongs to the la
 
 One click then selects the whole board, and copying gives the whole placement.
 
-Browsers ignore that inside a text box. For those, [select-board.js](select-board.js) is a small optional script that does the same for any `<textarea class="fen">`.
+Browsers ignore that inside a text box. For those, [select-board.js](select-board.js) is a small optional script that does the same for any `<textarea class="fen">` or `<textarea class="pgn">`.
 
 **[See it live](https://aarohmankad.github.io/chess-mono/)**, or open [examples/index.html](examples/index.html), a plain page with all of this working, with a box to type in.
 
@@ -107,14 +107,14 @@ Chess Mono PGN is a second font. Type the moves of a game and it plays through t
 <div class="pgn">1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#</div>
 ```
 
-There's no JavaScript here either, and the text stays [PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation) when you copy it. Download the [ttf](fonts/ttf/ChessMonoPGN.ttf) or the [woff2](fonts/woff2/ChessMonoPGN.woff2) (55 KB). The CSS is a little different, because of how Safari handles spaces:
+There's no JavaScript here either, and the text stays [PGN](https://en.wikipedia.org/wiki/Portable_Game_Notation) when you copy it. Download the [ttf](fonts/ttf/ChessMonoPGN.ttf) or the [woff2](fonts/woff2/ChessMonoPGN.woff2) (61 KB). The CSS is a little different, because of how Safari handles spaces:
 
 ```css
 .pgn {
   font-family: "Chess Mono PGN", monospace;
   font-size: 40px;
   line-height: 5.2;
-  white-space: pre;        /* the whole game has to be on one line */
+  white-space: nowrap;     /* the whole game has to be on one line */
   letter-spacing: normal;
   overflow: hidden;        /* Safari leaves room for all the hidden text */
 }
@@ -163,11 +163,14 @@ A game has to start with `1.` and a legal move by White. Other text stays as it 
 
 It's strict about legality. A move has to be possible, can't leave the king in check, and has to fit exactly one piece. Captures need their `x`, and promotions need their `=`.
 
-It doesn't check move numbers, or whether `+` and `#` are true. Tags like `[White "Kasparov"]` aren't read, so they show as text. Games that start from a set-up position don't work.
+It doesn't check move numbers, or whether `+` and `#` are true. Games that start from a set-up position, with a `[FEN "..."]` tag, stay as text.
+
+A game copied from a website usually starts with tags, like `[White "Kasparov"]`. They're hidden, as long as a legal game follows. So are clock times, and a comment after the last move. The result still shows.
 
 ### Limits of the PGN font
 
-- **One line.** A line break ends the game, and PGN files usually have a lot of them. Take them out first.
+- **Line breaks.** `white-space: nowrap` turns them into spaces, which is enough in Chromium and Firefox. Safari also needs blank lines and double spaces taken out: `text.replace(/\s+/g, " ")`. In a textarea, every line is separate, so a game has to be on one line. `step-game.js` handles all of this for you.
+- **Names in other alphabets.** Cyrillic, Greek, Chinese and Arabic letters, and emoji, aren't in the font, so a tag with one shows as text. Take the tags out first, or use `step-game.js`.
 - **Length.** The longest games I got to work were 6,000 half-moves in Chromium (I didn't try longer), 4,838 in Firefox and 1,591 in WebKit. Real games are nearly all under 300. Firefox stops at about 32,000 characters and WebKit at about 10,000, so long comments count too.
 - **Speed.** The whole game is played again on every key press. This is how long that takes on an Apple silicon Mac:
 
