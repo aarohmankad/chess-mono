@@ -1,7 +1,4 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/hero-dark.png">
-  <img src="images/hero-light.png" width="830" alt="A chess board with drawn pieces, followed by the text w KQkq - 4 4. Under it is the same FEN string in plain Geist Mono.">
-</picture>
+<img src="images/hero.png" width="100%" alt="On the left, a FEN string in plain letters, one rank to a row. On the right, the chess board that the same string turns into, with each rank lined up beside its text.">
 
 # Chess Mono
 
@@ -9,7 +6,7 @@ A font that draws a chess board when you type a [FEN](https://en.wikipedia.org/w
 
 Drawing a board takes no JavaScript. The logic is OpenType substitution rules and the drawing is a colour table, all inside the font file. The text underneath stays FEN, so you can still copy it, search it or paste it anywhere.
 
-The ordinary letters are Geist Mono's; the board, the pieces and the rules that draw them are new. It started from [Smart Fonts](https://github.com/blakecyze/smart-fonts) by Blake Cyze, and uses a cut-down version of its engine. It isn't an official Vercel font.
+The letters are Geist Mono. The build code is adapted from [Smart Fonts](https://github.com/blakecyze/smart-fonts) by Blake Cyze. The chess rules and pieces are original. It isn't an official Vercel font.
 
 ## Use
 
@@ -58,6 +55,17 @@ There's a second palette for dark pages:
 @media (prefers-color-scheme: dark) { .fen { font-palette: --dark; } }
 ```
 
+You can set your own board colours too. Entry 0 is the light squares and 1 is the dark ones:
+
+```css
+@font-palette-values --walnut {
+  font-family: "Chess Mono FEN";
+  override-colors: 0 #f0d9b5, 1 #b0805a;
+}
+
+.fen { font-palette: --walnut; }
+```
+
 ### Selecting a board
 
 A board is still a row of characters, and nearly all its width belongs to the last one. So by default it's easy to select one character by accident. A font can't change that, but a page can. Put the board in an element of its own:
@@ -77,13 +85,17 @@ One click then selects the whole board, and copying gives the whole placement.
 
 Browsers ignore that inside a text box. For those, [select-board.js](select-board.js) is a small optional script that does the same for any `<textarea class="fen">`.
 
-[examples/index.html](examples/index.html) has all of this working, with a box to type in.
+**[See it live](https://aarohmankad.github.io/chess-mono/)**, or open [examples/index.html](examples/index.html), a plain page with all of this working, with a box to type in.
 
 ## What draws a board
 
-The first part of a FEN string, the piece placement: 8 ranks with slashes between them, each adding up to exactly 8 files. Until it's complete and correct, it looks like ordinary Geist Mono. It snaps into a board on the last character, and back to text if you delete one.
+The first part of a FEN string, the piece placement: 8 ranks with slashes between them, each adding up to exactly 8 files. It draws a rank at a time. Each one appears when you type the slash after it, and the last one when it's full. Anything from the first mistake onwards stays as ordinary Geist Mono, to the right of the board.
 
-It can't have a letter, digit, `/`, `-`, `_` or `.` right before it, or a letter, digit or `/` right after it. That keeps boards out of links and file paths.
+A rank of `8` on its own waits until there's a finished rank with a piece in it, so `8/10` and `8/8/2026` stay as text.
+
+Drawing a rank at a time is newer than 0.1.0, the version on npm, which waits for the whole board. The font files here have it.
+
+It can't have a letter, digit, `/`, `-`, `_` or `.` right before it, and the last rank can't have a letter, digit or `/` right after it. That keeps boards out of links and file paths.
 
 It doesn't check that the position is legal, so you can have nine kings.
 
@@ -166,12 +178,13 @@ I've tested it in Chromium (with and without the GPU), Firefox and WebKit, but n
 
 ## How it works
 
-Font rules can't count, but a glyph can stand for a number. Every FEN character has a copy for each place it could end up, so there's one knight for "third rank, third file" and another for the square beside it. Four passes do the rest:
+Font rules can't count, but a glyph can stand for a number. Every FEN character has a copy for each place it could end up, so there's one knight for "third rank, third file" and another for the square beside it. Five passes do the rest:
 
 1. Going forwards, each character looks at the one before it and becomes the copy for the next place along. If nothing fits, the chain stops.
 2. If a character reaches the last file of the last rank, the string is a whole board.
-3. Going backwards from there, every character becomes its drawn version.
-4. Anything left over goes back to being a plain letter.
+3. A slash only gets a place if the rank before it was full, so each one is a safe place to stop. Slashes with only `8`s before them are ruled out.
+4. Going backwards from the end of the board, or from the last safe slash, every character becomes its drawn version.
+5. Anything left over goes back to being a plain letter.
 
 The drawn glyphs have no width, apart from the last one, which is as wide as the board. So they all start from the same place, and each one is already drawn at the right offset. Every character paints its own squares along with its piece, so it never matters which one a browser draws first.
 

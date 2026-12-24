@@ -26,23 +26,39 @@ FUZZ_ROUNDS = 20_000
 STAYS_TEXT = [
     "pink w KQkq - 0 1",
     "Bring 8 knights/bishops 1/2",
-    START[:-1],
-    START + "x",
-    START + "/",
-    START + "1",
-    START.replace("8", "44", 1),
-    START.replace("8", "9", 1),
-    START.replace("8", "", 1),
-    START.replace("/8", "", 1),
+    "rnbqkbnr",
+    "rnbqkbn/",
+    "rnbqkbnrr/",
+    "44/pppppppp/",
+    "8/10",
+    "8/8/2026",
+    "8/8/8/8/8/8/8/",
+    "and/or",
     "https://x.com/" + START,
     "a" + START,
     "é" + START,
-    START + "é",
     "-" + START,
     "_" + START,
     "." + START,
-    START[:20] + " " + START[20:],
-    START[:20] + "\n" + START[20:],
+]
+
+DRAWS_SOME = [  # the text, and how much of it is drawn
+    ("rnbqkbnr/", 9),
+    ("rnbqkbnr/ppp", 9),
+    ("rnbqkbnr/pppppppp", 9),
+    ("rnbqkbnr/pppppppp/", 18),
+    ("rnbqkbnr/ppp/8/", 9),
+    ("8/8/1k6/", 8),
+    (START[:-1], 35),
+    (START + "x", 35),
+    (START + "/", 35),
+    (START + "1", 35),
+    (START + "é", 35),
+    (START[:20] + " " + START[20:], 35),  # two unfinished boards
+    (START.replace("8", "44", 1), 18),
+    (START.replace("8", "9", 1), 18),
+    (START.replace("8", "", 1), 18),
+    (START.replace("/8", "", 1), 33),
 ]
 
 DRAWS = [  # what comes before, the board, and what comes after
@@ -107,6 +123,26 @@ class Checker:
         self.check(around == plain[:start] + plain[end:], f"{text!r} changes the text around it")
 
 
+    def check_line(self, text):
+        """Any text at all, against what expected_line says it should turn into."""
+        glyphs, clusters, widths = self.shape(text)
+        plain, _, plain_widths = self.shape(text, calt=False)
+        expected = expected_line(text)
+        self.check(clusters == list(range(len(text))), f"{text!r} isn't one glyph per character")
+        found = [
+            None if glyph == before else glyph.partition(".")[2]
+            for glyph, before in zip(glyphs, plain)
+        ]
+        self.check(found == expected, f"{text!r} draws {found}")
+        for index, ending in enumerate(expected):
+            if ending is None:
+                right = plain_widths[index]
+            else:
+                last = index + 1 == len(expected) or expected[index + 1] is None
+                right = BOARD if last else 0
+            self.check(widths[index] == right, f"{text!r} is {widths[index]} wide at {index}")
+
+
 # An independent reading of FEN, which shares nothing with the font's rules
 
 
@@ -128,6 +164,38 @@ def expected_endings(board):
             filled = sum(int(c) if c.isdigit() else 1 for c in rank[: index + 1])
             endings.append(f"r{number}f{filled}.draw")
     return endings
+
+
+def expected_line(text):
+    """What each character turns into, or None where it stays as it is."""
+    expected = [None] * len(text)
+    for start in range(len(text)):
+        if start and (text[start - 1].isalnum() or text[start - 1] in "/-_."):
+            continue
+        [run] = re.match(r"([pnbrqkPNBRQK1-8/]*)", text[start:]).groups()
+        after = text[start + len(run) :][:1]
+        if is_valid(run) and not after.isalnum():
+            length, last = len(run), "draw"
+        else:
+            length, last = finished(run), "end"
+        if length:
+            endings = expected_endings(run[:length])
+            endings[-1] = endings[-1].replace("draw", last)
+            expected[start : start + length] = endings
+    return expected
+
+
+def finished(run):
+    """How many characters of an unfinished board are in full ranks, counting their slashes."""
+    ranks = run.split("/")[:-1][:7]
+    good = 0
+    for rank in ranks:
+        if re.search(r"\d\d", rank) or sum(int(c) if c.isdigit() else 1 for c in rank) != 8:
+            break
+        good += 1
+    if set(ranks[:good]) <= {"8"}:
+        return 0
+    return sum(len(rank) + 1 for rank in ranks[:good])
 
 
 def random_board(pick):
@@ -164,7 +232,7 @@ def corrupted(pick, board):
 
 def check_random_boards(checker):
     pick = random.Random(64)
-    valid = invalid = 0
+    valid = invalid = partial = 0
     for index in range(FUZZ_ROUNDS):
         board = random_board(pick)
         if index % 2:
@@ -175,9 +243,18 @@ def check_random_boards(checker):
             checker.check_board(before, board.strip(), after)
             valid += 1
         else:
-            checker.check_text(board)
+            checker.check_line(board)
             invalid += 1
-    print(f"{valid} random boards, {invalid} broken ones")
+            partial += any(expected_line(board))
+    print(f"{valid} random boards, {invalid} broken ones, {partial} of which draw some ranks")
+
+
+def check_typing(checker):
+    """Every step of typing a board out."""
+    pick = random.Random(8)
+    for board in [START, DRAWS[-1][1], *(random_board(pick) for _ in range(100))]:
+        for length in range(1, len(board) + 1):
+            checker.check_line(board[:length])
 
 
 def check_squares(checker):
@@ -224,7 +301,12 @@ def main():
         checker.check_text(text)
     for before, board, after in DRAWS:
         checker.check_board(before, board, after)
+    for text, length in DRAWS_SOME:
+        drawn = sum(ending is not None for ending in expected_line(text))
+        checker.check(drawn == length, f"{text!r} should draw {length}, not {drawn}")
+        checker.check_line(text)
     check_squares(checker)
+    check_typing(checker)
     check_random_boards(checker)
 
     for problem in checker.problems[:20]:

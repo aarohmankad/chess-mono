@@ -4,7 +4,11 @@ A rule can't count, but a glyph can stand for a number. Every FEN character has 
 place it could end up, named <glyph>.r<rank>f<file>. Rank 0 is the top one, and file is how many
 files are filled once this character is done. So n.r2f3 is a knight on the third file of the third
 rank. Each copy comes twice: .live while the string is still being checked, and .draw once it has
-turned out to be a whole board.
+turned out to be part of a board.
+
+A board draws a rank at a time. A slash only gets a place if the rank before it was full, so each
+one is a safe place to stop. Slashes have two more copies: .end for the last one in a board that
+isn't finished, and .bare for one with nothing but 8s before it, which could just be a date.
 """
 
 from typing import NamedTuple
@@ -30,20 +34,20 @@ BLACK_EDGE = 20  # and a black piece's light rim
 
 PALETTES = [
     {  # for light pages
-        "light square": "#e6ebf3",
-        "dark square": "#93a3bd",
+        "light square": "#ebecd0",
+        "dark square": "#739552",
         "white": "#ffffff",
-        "white edge": "#1c2430",
-        "black": "#1c2430",
-        "black edge": "#f4f6fa",
+        "white edge": "#302e2b",
+        "black": "#302e2b",
+        "black edge": "#f7f7f2",
     },
-    {  # for dark pages
-        "light square": "#a3afc3",
-        "dark square": "#5b6880",
+    {  # for dark pages, a little dimmer
+        "light square": "#d9dbbc",
+        "dark square": "#66874a",
         "white": "#ffffff",
-        "white edge": "#10151d",
-        "black": "#10151d",
-        "black edge": "#dfe4ec",
+        "white edge": "#262421",
+        "black": "#262421",
+        "black edge": "#f0f0e6",
     },
 ]
 
@@ -64,6 +68,14 @@ class Step(NamedTuple):
     @property
     def draw(self):
         return f"{self.glyph}.r{self.rank}f{self.after}.draw"
+
+    @property
+    def end(self):
+        return f"{self.glyph}.r{self.rank}f{self.after}.end"
+
+    @property
+    def bare(self):
+        return f"{self.glyph}.r{self.rank}f{self.after}.bare"
 
     @property
     def is_first(self):
@@ -93,7 +105,7 @@ def every_step(font):
 def draw(font, steps):
     """Everything is drawn from where the board starts.
 
-    Only the last glyph has a width, so they all start from the same place. Each glyph paints its
+    Only the last glyph drawn has a width, so they all start from the same place. Each glyph paints its
     own squares, and never relies on one glyph being on top of another: browsers that draw text on
     the GPU can paint big glyphs after small ones, whatever order they were typed in.
     """
@@ -125,6 +137,9 @@ def draw(font, steps):
         font.combine(step.draw, plain, BOARD if step.is_last else 0)
         if layers:
             font.paint(step.draw, layers)
+        if step.char == "/":
+            font.combine(step.end, [], BOARD)
+            font.combine(step.bare, [], font.width(step.glyph))
 
 
 def draw_squares(font, bottom, rank, start, end):
@@ -190,6 +205,9 @@ def rules(font, steps):
     live = [step.live for step in steps]
     drawn = [step.draw for step in steps]
     ends = [step for step in steps if step.is_last]
+    slashes = [step for step in steps if step.char == "/"]
+    bare = [step.bare for step in slashes]
+    stops = [step.end for step in slashes]
     end = glyph_class(step.live for step in ends)
     word = glyph_class([*font.letters_and_digits(), font.glyph("/")])
 
@@ -201,14 +219,20 @@ def rules(font, steps):
             f"ignore sub {end}' {word};",
             f"sub {end}' by {glyph_class(step.draw for step in ends)};",
         ),
+        lookup("chessBare", *find_bare(steps, slashes)),
+        # From the end: anything before a drawn character is drawn too. If nothing has been drawn
+        # yet, the first slash this meets is where the finished ranks stop.
         lookup(
             "chessBack",
-            f"rsub {glyph_class(live)}' {glyph_class(drawn)} by {glyph_class(drawn)};",
+            f"rsub {glyph_class(live + bare)}' {glyph_class(drawn + stops)}"
+            f" by [{' '.join(drawn + [step.draw for step in slashes])}];",
+            f"rsub {glyph_class(step.live for step in slashes)}' by {glyph_class(stops)};",
         ),
-        # Anything left over wasn't a board, so it goes back to being plain letters.
+        # Anything left over isn't in a finished rank, so it goes back to being plain letters.
         lookup(
             "chessTidy",
-            f"sub [{' '.join(live)}] by [{' '.join(step.glyph for step in steps)}];",
+            f"sub [{' '.join(live + bare)}]"
+            f" by [{' '.join(step.glyph for step in [*steps, *slashes])}];",
         ),
     )
 
@@ -230,6 +254,16 @@ def track(steps):
             found += carry_on(here, [step for step in following if step.char in PIECES])
             not_digits = [step for step in here if step.char not in DIGITS]
             found += carry_on(not_digits, [step for step in following if step.char in DIGITS])
+    return found
+
+
+def find_bare(steps, slashes):
+    """Mark each slash that has only 8s before it. 8/10 and 8/8/2026 shouldn't draw empty ranks."""
+    eights = {step.rank: step.live for step in steps if step.char == "8"}
+    found = []
+    for step in slashes:
+        before = f"{slashes[step.rank - 2].bare} " if step.rank > 1 else ""
+        found.append(f"sub {before}{eights[step.rank - 1]} {step.live}' by {step.bare};")
     return found
 
 
