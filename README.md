@@ -10,7 +10,23 @@ The letters are Geist Mono. The build code is adapted from [Smart Fonts](https:/
 
 ## Use
 
-Download the [ttf](fonts/ttf/ChessMonoFEN.ttf) to install it, or the [woff2](fonts/woff2/ChessMonoFEN.woff2) for a website:
+With npm:
+
+```sh
+npm install chess-mono
+```
+
+```js
+import "chess-mono"; // the @font-face rules, for bundlers that handle CSS
+```
+
+Or without a bundler:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chess-mono@0.1/chess-mono.css">
+```
+
+You can also download the [ttf](fonts/ttf/ChessMonoFEN.ttf) to install it, or the [woff2](fonts/woff2/ChessMonoFEN.woff2) for a website:
 
 ```css
 @font-face {
